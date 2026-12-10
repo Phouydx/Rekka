@@ -331,6 +331,8 @@ void RendererVulkan::RenderAppletCaptureLayer(
     scheduler.RequestOutsideRenderPassOperationContext();
     blit_applet.DrawToFrame(rasterizer, &applet_frame, framebuffers, VideoCore::Capture::Layout, 1,
                             CaptureFormat);
+    // The game keeps recording in this command buffer when the window is not shown
+    scheduler.InvalidateState();
 }
 
 } // namespace Vulkan
