@@ -44,9 +44,13 @@
 namespace {
 
 constexpr int STATS_INTERVAL_MS = 250;
-constexpr int PAINT_INTERVAL_MS = 16;
+constexpr int PAINT_INTERVAL_MS = 33;
 constexpr std::size_t MAX_HISTORY_FRAMES = 8192;
 constexpr int DEFAULT_WINDOW_MS = 2000;
+constexpr int CHART_WIDTH = 608;
+constexpr int CHART_HEIGHT = 328;
+constexpr int COMPACT_CHART_WIDTH = 300;
+constexpr int COMPACT_CHART_HEIGHT = 176;
 
 constexpr std::array<RL::MonitorMetric, 10> GRAPH_METRICS{
     RL::MonitorMetric::FrameTime,      RL::MonitorMetric::FrameRate,
@@ -97,27 +101,27 @@ QString MetricTitle(RL::MonitorMetric metric) {
 QColor MetricColor(RL::MonitorMetric metric) {
     switch (metric) {
     case RL::MonitorMetric::FrameTime:
-        return {76, 201, 240};
+        return {217, 165, 95};
     case RL::MonitorMetric::FrameRate:
-        return {87, 217, 119};
+        return {120, 183, 165};
     case RL::MonitorMetric::VramUsed:
-        return {179, 136, 255};
+        return {142, 165, 196};
     case RL::MonitorMetric::GpuBusy:
-        return {255, 180, 84};
+        return {201, 169, 106};
     case RL::MonitorMetric::GameCpuBusy:
-        return {255, 107, 107};
+        return {198, 124, 107};
     case RL::MonitorMetric::RenderThreadBusy:
-        return {94, 129, 255};
+        return {127, 156, 199};
     case RL::MonitorMetric::WorkerBusy:
-        return {45, 212, 191};
+        return {111, 168, 160};
     case RL::MonitorMetric::ShaderBusy:
-        return {244, 114, 182};
+        return {181, 140, 168};
     case RL::MonitorMetric::PipelineBuilds:
-        return {250, 204, 21};
+        return {184, 165, 107};
     case RL::MonitorMetric::SkippedDraws:
-        return {148, 163, 184};
+        return {139, 150, 163};
     }
-    return {76, 201, 240};
+    return {217, 165, 95};
 }
 
 bool IsPercentMetric(RL::MonitorMetric metric) {
@@ -133,22 +137,36 @@ bool IsPercentMetric(RL::MonitorMetric metric) {
     }
 }
 
-bool UsesDynamicRange(RL::MonitorMetric metric) {
-    return metric == RL::MonitorMetric::VramUsed;
-}
-
-double MinimumRange(RL::MonitorMetric metric) {
+double BaseAxisMax(RL::MonitorMetric metric) {
     switch (metric) {
     case RL::MonitorMetric::FrameTime:
-        return 20.0;
+        return 100.0;
     case RL::MonitorMetric::FrameRate:
-        return 75.0;
+        return 120.0;
+    case RL::MonitorMetric::VramUsed:
+        return 16384.0;
     case RL::MonitorMetric::PipelineBuilds:
     case RL::MonitorMetric::SkippedDraws:
-        return 5.0;
+        return 10.0;
     default:
-        return 1.0;
+        return 100.0;
     }
+}
+
+bool AxisCanGrow(RL::MonitorMetric metric) {
+    switch (metric) {
+    case RL::MonitorMetric::FrameRate:
+    case RL::MonitorMetric::VramUsed:
+    case RL::MonitorMetric::PipelineBuilds:
+    case RL::MonitorMetric::SkippedDraws:
+        return true;
+    default:
+        return false;
+    }
+}
+
+int AxisDivisions(RL::MonitorMetric metric) {
+    return metric == RL::MonitorMetric::FrameTime ? 5 : 4;
 }
 
 QString FormatMemory(double mib) {
@@ -180,25 +198,15 @@ QString FormatChartValue(RL::MonitorMetric metric, double value) {
     return QString::number(value, 'f', 0);
 }
 
-QString FormatAxis(double value) {
-    const double magnitude = std::abs(value);
-    if (magnitude >= 100.0) {
-        return QString::number(value, 'f', 0);
+QString FormatAxisValue(RL::MonitorMetric metric, double value) {
+    if (metric == RL::MonitorMetric::VramUsed) {
+        return value >= 1024.0 ? QObject::tr("%1G").arg(value / 1024.0, 0, 'f', 0)
+                               : QObject::tr("%1M").arg(value, 0, 'f', 0);
     }
-    if (magnitude >= 10.0) {
-        return QString::number(value, 'f', 1);
+    if (IsPercentMetric(metric)) {
+        return QObject::tr("%1%").arg(value, 0, 'f', 0);
     }
-    return QString::number(value, 'f', 2);
-}
-
-double Percentile(const std::vector<double>& sorted, double fraction) {
-    if (sorted.empty()) {
-        return 0.0;
-    }
-    const auto index =
-        static_cast<std::size_t>(std::clamp(fraction * static_cast<double>(sorted.size() - 1), 0.0,
-                                            static_cast<double>(sorted.size() - 1)));
-    return sorted[index];
+    return QString::number(value, 'f', 0);
 }
 
 struct ChartSample {
@@ -209,14 +217,16 @@ struct ChartSample {
 class MetricChart final : public QWidget {
 public:
     explicit MetricChart(QWidget* parent, bool compact) : QWidget(parent), compact_chart(compact) {
-        setMinimumSize(compact ? QSize(220, 130) : QSize(520, 230));
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        setFixedSize(compact ? QSize(COMPACT_CHART_WIDTH, COMPACT_CHART_HEIGHT)
+                             : QSize(CHART_WIDTH, CHART_HEIGHT));
+        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         samples.reserve(1024);
         values.reserve(1024);
         sorted_values.reserve(1024);
         spike_segments.reserve(256);
-        setAccessibleDescription(QObject::tr(
-            "Continuously scrolling performance graph. Metric cards provide text values."));
+        setAccessibleDescription(
+            QObject::tr("Continuously scrolling performance graph with a fixed vertical scale. "
+                        "Metric cells provide text values."));
         SetMetric(RL::MonitorMetric::FrameTime);
     }
 
@@ -228,18 +238,17 @@ public:
         metric = metric_;
         color = MetricColor(metric);
         setAccessibleName(QObject::tr("%1 graph").arg(MetricTitle(metric)));
-        scale_valid = false;
+        axis_max = 0.0;
         update();
     }
 
     void SetWindowMs(double window_ms_) {
         window_ms = window_ms_;
-        scale_valid = false;
         update();
     }
 
     void Reset() {
-        scale_valid = false;
+        axis_max = 0.0;
         update();
     }
 
@@ -255,11 +264,11 @@ protected:
 
         const QRectF card = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(17, 22, 31));
-        painter.drawRoundedRect(card, 10, 10);
+        painter.setBrush(QColor(20, 25, 31));
+        painter.drawRoundedRect(card, 6, 6);
         painter.setBrush(Qt::NoBrush);
-        painter.setPen(QColor(44, 53, 67));
-        painter.drawRoundedRect(card, 10, 10);
+        painter.setPen(QColor(41, 49, 59));
+        painter.drawRoundedRect(card, 6, 6);
 
         const double end_ms = NowMs();
         const double start_ms = end_ms - window_ms;
@@ -289,10 +298,11 @@ protected:
         }
         has_samples = !values.empty();
 
-        const int left_margin = compact_chart ? 38 : 46;
-        const int top_margin = compact_chart ? 32 : 38;
-        const int bottom_margin = compact_chart ? 20 : 24;
-        const QRectF plot(left_margin, top_margin, width() - left_margin - 12,
+        const int left_margin = compact_chart ? 42 : 48;
+        const int top_margin = compact_chart ? 32 : 40;
+        const int bottom_margin = compact_chart ? 22 : 24;
+        const QRectF plot(left_margin, top_margin,
+                          width() - left_margin - (compact_chart ? 12 : 14),
                           height() - top_margin - bottom_margin);
         if (plot.width() < 20 || plot.height() < 20) {
             return;
@@ -303,64 +313,67 @@ protected:
             std::sort(sorted_values.begin(), sorted_values.end());
         }
 
-        double target_min = 0.0;
-        double target_max = 1.0;
-        double median = 0.0;
-        if (has_samples) {
-            median = Percentile(sorted_values, 0.5);
-            if (IsPercentMetric(metric)) {
-                target_max = 100.0;
-            } else if (UsesDynamicRange(metric)) {
-                const double low = sorted_values.front();
-                const double high = sorted_values.back();
-                const double span = (std::max)(high - low, 0.0);
-                const double pad = (std::max)({span * 0.15, high * 0.005, 1.0});
-                target_min = (std::max)(0.0, low - pad);
-                target_max = high + pad;
-            } else {
-                const double peak = sorted_values.back();
-                const double robust_peak = sorted_values.size() < 8 || peak <= median * 1.65
-                                               ? peak
-                                               : Percentile(sorted_values, 0.98);
-                target_max = (std::max)({robust_peak * 1.12, MinimumRange(metric), 1e-6});
+        double desired_max = BaseAxisMax(metric);
+        if (has_samples && AxisCanGrow(metric)) {
+            const double peak = sorted_values.back();
+            while (peak > desired_max * 0.95 && desired_max < 1e9) {
+                desired_max *= 2.0;
             }
         }
-
-        if (!scale_valid && has_samples) {
-            y_min = target_min;
-            y_max = target_max;
-            scale_valid = true;
-        } else if (has_samples) {
-            constexpr double SMOOTHING = 0.16;
-            y_min += (target_min - y_min) * SMOOTHING;
-            y_max += (target_max - y_max) * SMOOTHING;
+        if (axis_max <= 0.0) {
+            axis_max = desired_max;
+        } else if (desired_max > axis_max) {
+            axis_max = desired_max;
         }
+        y_min = 0.0;
+        y_max = axis_max;
         if (!(y_max > y_min) || !std::isfinite(y_min) || !std::isfinite(y_max)) {
             y_min = 0.0;
-            y_max = 1.0;
+            y_max = BaseAxisMax(metric);
         }
 
-        painter.setPen(QColor(38, 46, 59));
-        for (int i = 0; i <= 3; ++i) {
-            const double y = plot.top() + plot.height() * i / 3.0;
+        const int y_divisions = AxisDivisions(metric);
+        const int x_divisions = compact_chart ? 2 : 4;
+        painter.setPen(QColor(35, 43, 53));
+        for (int i = 0; i <= y_divisions; ++i) {
+            const double y = plot.bottom() - plot.height() * i / y_divisions;
             painter.drawLine(QPointF(plot.left(), y), QPointF(plot.right(), y));
         }
-        const double first_second = std::ceil(start_ms / 1000.0) * 1000.0;
-        for (double t = first_second; t <= end_ms; t += 1000.0) {
-            const double x = plot.left() + (t - start_ms) / window_ms * plot.width();
+        for (int i = 0; i <= x_divisions; ++i) {
+            const double x = plot.left() + plot.width() * i / x_divisions;
             painter.drawLine(QPointF(x, plot.top()), QPointF(x, plot.bottom()));
         }
 
         QFont axis_font = painter.font();
         axis_font.setPixelSize(compact_chart ? 9 : 10);
         painter.setFont(axis_font);
-        painter.setPen(QColor(128, 143, 163));
-        painter.drawText(QRectF(4, plot.top() - 7, left_margin - 8, 14), Qt::AlignRight,
-                         FormatAxis(y_max));
-        painter.drawText(QRectF(4, plot.bottom() - 7, left_margin - 8, 14), Qt::AlignRight,
-                         FormatAxis(y_min));
-        painter.drawText(QRectF(plot.right() - 52, plot.bottom() + 3, 50, 14), Qt::AlignRight,
-                         QObject::tr("%1 s").arg(window_ms / 1000.0, 0, 'f', 0));
+        painter.setPen(QColor(125, 136, 150));
+        for (int i = 0; i <= y_divisions; ++i) {
+            const double value = y_max * i / y_divisions;
+            const double y = plot.bottom() - plot.height() * i / y_divisions;
+            painter.drawText(QRectF(2, y - 7, left_margin - 8, 14),
+                             Qt::AlignRight | Qt::AlignVCenter, FormatAxisValue(metric, value));
+        }
+        for (int i = 0; i <= x_divisions; ++i) {
+            if (compact_chart && i != 0 && i != x_divisions) {
+                continue;
+            }
+            const double x = plot.left() + plot.width() * i / x_divisions;
+            QString label;
+            if (i == x_divisions) {
+                label = QObject::tr("now");
+            } else {
+                const double seconds = -window_ms * (x_divisions - i) / x_divisions / 1000.0;
+                label = QObject::tr("%1s").arg(seconds, 0, 'f', compact_chart ? 0 : 1);
+            }
+            QRectF label_rect(x - 30, plot.bottom() + 4, 60, 14);
+            if (i == 0) {
+                label_rect.moveLeft(plot.left() - 2);
+            } else if (i == x_divisions) {
+                label_rect.moveRight(plot.right() + 2);
+            }
+            painter.drawText(label_rect, Qt::AlignCenter, label);
+        }
 
         const auto draw_reference = [&](double value, const QColor& reference_color,
                                         const QString& label) {
@@ -371,22 +384,21 @@ protected:
             painter.setPen(QPen(reference_color, 1, Qt::DashLine));
             painter.drawLine(QPointF(plot.left(), y), QPointF(plot.right(), y));
             painter.setPen(reference_color);
-            painter.drawText(QRectF(plot.right() - 28, y - 8, 26, 12), Qt::AlignRight, label);
+            painter.drawText(QRectF(plot.right() - 38, y - 13, 36, 12), Qt::AlignRight, label);
         };
         if (metric == RL::MonitorMetric::FrameTime) {
-            draw_reference(16.666, QColor(87, 217, 119, 160), QStringLiteral("60"));
-            draw_reference(33.333, QColor(255, 180, 84, 150), QStringLiteral("30"));
+            draw_reference(16.666, QColor(112, 155, 134, 170), QStringLiteral("16.7"));
+            draw_reference(33.333, QColor(181, 130, 96, 160), QStringLiteral("33.3"));
         } else if (metric == RL::MonitorMetric::FrameRate) {
-            draw_reference(60.0, QColor(87, 217, 119, 160), QStringLiteral("60"));
-            draw_reference(30.0, QColor(255, 180, 84, 150), QStringLiteral("30"));
+            draw_reference(60.0, QColor(112, 155, 134, 170), QStringLiteral("60"));
+            draw_reference(30.0, QColor(181, 130, 96, 160), QStringLiteral("30"));
         }
 
         if (has_samples) {
             painter.save();
             painter.setClipRect(plot.adjusted(0, -1, 0, 1));
-            const qreal line_width = compact_chart ? 1.7 : 2.2;
+            const qreal line_width = compact_chart ? 1.4 : 1.8;
             painter.setPen(QPen(color, line_width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-            const double spike_threshold = median * 1.35 + 1.0;
             QPainterPath line_path;
             QPointF previous;
             bool connected = false;
@@ -403,8 +415,11 @@ protected:
                 const QPointF point(x, y);
                 if (connected) {
                     line_path.lineTo(point);
-                    if (metric == RL::MonitorMetric::FrameTime &&
-                        (std::max)(previous_value, sample.value) > spike_threshold) {
+                    const bool slow_frame = metric == RL::MonitorMetric::FrameTime &&
+                                            (std::max)(previous_value, sample.value) > 33.333;
+                    const bool low_rate = metric == RL::MonitorMetric::FrameRate &&
+                                          (std::min)(previous_value, sample.value) < 30.0;
+                    if (slow_frame || low_rate) {
                         spike_segments.emplace_back(previous, point);
                     }
                 } else {
@@ -419,7 +434,7 @@ protected:
             }
             painter.drawPath(line_path);
             if (!spike_segments.empty()) {
-                painter.setPen(QPen(QColor(255, 77, 94), line_width + 0.4, Qt::SolidLine,
+                painter.setPen(QPen(QColor(201, 107, 101), line_width + 0.3, Qt::SolidLine,
                                     Qt::RoundCap, Qt::RoundJoin));
                 painter.drawLines(spike_segments.data(), static_cast<int>(spike_segments.size()));
             }
@@ -430,19 +445,37 @@ protected:
         }
 
         QFont title_font = painter.font();
-        title_font.setPixelSize(compact_chart ? 11 : 12);
+        title_font.setPixelSize(compact_chart ? 10 : 11);
         title_font.setBold(true);
         painter.setFont(title_font);
-        painter.setPen(QColor(211, 221, 233));
-        painter.drawText(QRectF(12, 8, width() * 0.43, compact_chart ? 20 : 24),
-                         Qt::AlignVCenter | Qt::AlignLeft, MetricTitle(metric));
+        painter.setPen(QColor(169, 179, 191));
+        painter.drawText(
+            QRectF(12, 8, width() * (compact_chart ? 0.54 : 0.34), compact_chart ? 20 : 24),
+            Qt::AlignVCenter | Qt::AlignLeft, MetricTitle(metric));
+
+        if (!compact_chart && has_samples) {
+            QFont summary_font = painter.font();
+            summary_font.setPixelSize(10);
+            summary_font.setBold(false);
+            painter.setFont(summary_font);
+            painter.setPen(QColor(125, 136, 150));
+            const double average = std::accumulate(values.begin(), values.end(), 0.0) /
+                                   static_cast<double>(values.size());
+            painter.drawText(QRectF(width() * 0.30, 9, width() * 0.40, 22),
+                             Qt::AlignVCenter | Qt::AlignHCenter,
+                             QObject::tr("avg %1   max %2")
+                                 .arg(FormatChartValue(metric, average),
+                                      FormatChartValue(metric, sorted_values.back())));
+        }
 
         QFont value_font = painter.font();
-        value_font.setPixelSize(compact_chart ? 13 : 16);
+        value_font.setPixelSize(compact_chart ? 14 : 18);
         value_font.setBold(true);
         painter.setFont(value_font);
         painter.setPen(color);
-        painter.drawText(QRectF(width() * 0.45, 7, width() * 0.55 - 14, compact_chart ? 22 : 26),
+        painter.drawText(QRectF(width() * (compact_chart ? 0.52 : 0.68), 7,
+                                width() * (compact_chart ? 0.48 : 0.32) - 14,
+                                compact_chart ? 22 : 26),
                          Qt::AlignVCenter | Qt::AlignRight, FormatChartValue(metric, latest_value));
     }
 
@@ -452,7 +485,7 @@ private:
     QColor color;
     double window_ms{DEFAULT_WINDOW_MS};
     bool compact_chart{};
-    bool scale_valid{};
+    double axis_max{};
     double y_min{};
     double y_max{1.0};
     std::vector<ChartSample> samples;
@@ -526,42 +559,12 @@ bool IsDefaultStat(StatMetric metric) {
     }
 }
 
-QColor StatAccent(StatMetric metric) {
-    switch (metric) {
-    case StatMetric::Fps:
-        return MetricColor(RL::MonitorMetric::FrameRate);
-    case StatMetric::FrameTime:
-        return MetricColor(RL::MonitorMetric::FrameTime);
-    case StatMetric::Low1:
-        return {255, 180, 84};
-    case StatMetric::GpuBusy:
-        return MetricColor(RL::MonitorMetric::GpuBusy);
-    case StatMetric::GameCpu:
-        return MetricColor(RL::MonitorMetric::GameCpuBusy);
-    case StatMetric::RenderThread:
-        return MetricColor(RL::MonitorMetric::RenderThreadBusy);
-    case StatMetric::Worker:
-        return MetricColor(RL::MonitorMetric::WorkerBusy);
-    case StatMetric::Vram:
-        return MetricColor(RL::MonitorMetric::VramUsed);
-    case StatMetric::Limiter:
-        return {250, 204, 21};
-    case StatMetric::Hitch:
-        return {255, 77, 94};
-    case StatMetric::Dropped:
-        return {148, 163, 184};
-    case StatMetric::ShaderBuilds:
-        return MetricColor(RL::MonitorMetric::ShaderBusy);
-    case StatMetric::Count:
-        break;
-    }
-    return {220, 230, 242};
-}
-
-QString ChipHtml(const QString& title, const QString& value, const QColor& accent) {
-    return QStringLiteral("<span style='color:#8D99AE;font-size:8pt;'>%1</span><br/>"
-                          "<span style='color:%3;font-size:12pt;font-weight:600;'>%2</span>")
-        .arg(title.toHtmlEscaped(), value.toHtmlEscaped(), accent.name());
+QString ChipHtml(const QString& title, const QString& value) {
+    const bool empty = value.isEmpty() || value == QStringLiteral("--");
+    return QStringLiteral("<span style='color:#8E99A6;font-size:8pt;'>%1</span><br/>"
+                          "<span style='color:%3;font-size:11pt;font-weight:600;'>%2</span>")
+        .arg(title.toHtmlEscaped(), value.toHtmlEscaped(),
+             empty ? QStringLiteral("#6F7B89") : QStringLiteral("#E7EAEE"));
 }
 
 QString SettingsFile() {
@@ -613,8 +616,8 @@ public:
     explicit Impl(RLMonitor* owner_) : owner(owner_) {
         owner->setWindowTitle(QObject::tr("RL-Monitor"));
         owner->setObjectName(QStringLiteral("RLMonitor"));
-        owner->setMinimumSize(700, 570);
-        owner->resize(820, 680);
+        owner->setMinimumSize(680, 700);
+        owner->resize(740, 760);
         BuildUi();
         LoadSettings();
         ApplyCustomization();
@@ -672,58 +675,63 @@ public:
 private:
     void BuildUi() {
         owner->setStyleSheet(QString::fromUtf8(R"CSS(
-QDialog#RLMonitor { background: #0D1117; }
-QLabel { color: #D8E1EE; background: transparent; }
-QLabel#MetricChip {
-    background: #171E29;
-    border: 1px solid #2A3442;
-    border-radius: 8px;
-    padding: 6px 8px;
+QDialog#RLMonitor { background: #101318; }
+QLabel { color: #D7DCE2; background: transparent; }
+QFrame#MetricStrip {
+    background: #14191F;
+    border: 1px solid #29313B;
+    border-radius: 4px;
 }
-QLabel#BottleneckValue { color: #F4F7FB; font-size: 20px; font-weight: 600; }
-QLabel#LatencyValue { color: #F4F7FB; font-size: 14px; font-weight: 600; }
+QLabel#MetricChip {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #222A33;
+    padding: 4px 8px;
+}
+QLabel#BottleneckValue { color: #F0F2F5; font-size: 18px; font-weight: 600; }
+QLabel#LatencyValue { color: #F0F2F5; font-size: 13px; font-weight: 600; }
 QFrame#CustomizePanel {
-    background: #121823;
-    border: 1px solid #2A3442;
-    border-radius: 8px;
+    background: #14191F;
+    border: 1px solid #29313B;
+    border-radius: 4px;
 }
 QTabWidget::pane {
-    border: 1px solid #2C3542;
-    border-radius: 8px;
+    border: none;
+    border-top: 1px solid #2A323C;
     top: -1px;
 }
 QTabBar::tab {
-    background: #171D27;
-    color: #93A1B5;
-    padding: 7px 14px;
-    margin-right: 2px;
-    border-top-left-radius: 6px;
-    border-top-right-radius: 6px;
+    background: transparent;
+    color: #8792A0;
+    padding: 8px 14px;
+    margin-right: 0;
+    border: none;
+    border-bottom: 2px solid transparent;
 }
-QTabBar::tab:selected { background: #222B38; color: #FFFFFF; }
-QTabBar::tab:hover { color: #DDE6F2; }
+QTabBar::tab:selected { color: #EDEFF2; border-bottom-color: #D9A55F; }
+QTabBar::tab:hover { color: #D7DCE2; }
 QPushButton, QComboBox {
-    background: #202936;
-    border: 1px solid #354152;
-    border-radius: 6px;
-    color: #E6EDF6;
-    padding: 6px 10px;
-    min-height: 18px;
+    background: #1A2028;
+    border: 1px solid #343D48;
+    border-radius: 4px;
+    color: #E2E6EB;
+    padding: 5px 10px;
+    min-height: 20px;
 }
-QPushButton:hover, QComboBox:hover { border-color: #4A5A72; }
-QPushButton:focus, QComboBox:focus { border-color: #4CC9F0; }
-QPushButton:pressed { background: #273344; }
-QPushButton:disabled { color: #6E7B8D; background: #181F2A; }
-QPushButton:checked { border-color: #4CC9F0; }
-QCheckBox { color: #D8E1EE; spacing: 6px; min-height: 24px; }
+QPushButton:hover, QComboBox:hover { border-color: #4A5666; }
+QPushButton:focus, QComboBox:focus { border-color: #D9A55F; }
+QPushButton:pressed { background: #222A35; }
+QPushButton:disabled { color: #677382; background: #151A20; }
+QPushButton:checked { border-color: #D9A55F; }
+QCheckBox { color: #D7DCE2; spacing: 6px; min-height: 24px; }
 QProgressBar {
-    background: #151C27;
-    border: 1px solid #2E3948;
-    border-radius: 6px;
-    color: #E7EDF5;
+    background: #161B22;
+    border: 1px solid #2C343E;
+    border-radius: 3px;
+    color: #D7DCE2;
     text-align: center;
 }
-QProgressBar::chunk { background: #4CC9F0; border-radius: 5px; }
+QProgressBar::chunk { background: #7C95B0; border-radius: 2px; }
 )CSS"));
 
         auto* layout = new QVBoxLayout(owner);
@@ -748,7 +756,8 @@ QProgressBar::chunk { background: #4CC9F0; border-radius: 5px; }
 
         auto* top_bar = new QHBoxLayout;
         top_bar->setSpacing(8);
-        auto* window_label = new QLabel(QObject::tr("Window"), main_tab);
+        auto* window_label = new QLabel(QObject::tr("Range"), main_tab);
+        window_label->setStyleSheet(QStringLiteral("color: #8792A0;"));
         window_combo = new QComboBox(main_tab);
         window_combo->addItem(QObject::tr("1 s"), 1000);
         window_combo->addItem(QObject::tr("2 s"), 2000);
@@ -768,15 +777,15 @@ QProgressBar::chunk { background: #4CC9F0; border-radius: 5px; }
         metric_strip->setObjectName(QStringLiteral("MetricStrip"));
         metric_grid = new QGridLayout(metric_strip);
         metric_grid->setContentsMargins(0, 0, 0, 0);
-        metric_grid->setSpacing(6);
+        metric_grid->setSpacing(0);
         for (std::size_t i = 0; i < STAT_COUNT; ++i) {
             const auto metric = static_cast<StatMetric>(i);
             auto* chip = new QLabel(metric_strip);
             chip->setObjectName(QStringLiteral("MetricChip"));
             chip->setTextFormat(Qt::RichText);
-            chip->setMinimumHeight(48);
+            chip->setMinimumHeight(44);
             chip->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-            chip->setText(ChipHtml(StatTitle(metric), QStringLiteral("--"), StatAccent(metric)));
+            chip->setText(ChipHtml(StatTitle(metric), QStringLiteral("--")));
             stat_labels[i] = chip;
         }
         layout->addWidget(metric_strip);
@@ -787,16 +796,19 @@ QProgressBar::chunk { background: #4CC9F0; border-radius: 5px; }
         for (auto* chart : {large_chart, small_chart_a, small_chart_b}) {
             chart->SetFrames(&history);
         }
-        layout->addWidget(large_chart, 5);
+        layout->addWidget(large_chart, 0, Qt::AlignHCenter);
 
         auto* small_row = new QHBoxLayout;
         small_row->setSpacing(8);
-        small_row->addWidget(small_chart_a, 1);
-        small_row->addWidget(small_chart_b, 1);
-        layout->addLayout(small_row, 3);
+        small_row->addStretch(1);
+        small_row->addWidget(small_chart_a);
+        small_row->addWidget(small_chart_b);
+        small_row->addStretch(1);
+        layout->addLayout(small_row);
 
         BuildCustomizePanel(main_tab);
         layout->addWidget(customize_panel);
+        layout->addStretch(1);
 
         QObject::connect(customize_button, &QPushButton::toggled, owner,
                          [this](bool checked) { customize_panel->setVisible(checked); });
@@ -1145,7 +1157,7 @@ QProgressBar::chunk { background: #4CC9F0; border-radius: 5px; }
 
     void SetChip(StatMetric metric, const QString& value) {
         const auto index = static_cast<std::size_t>(metric);
-        stat_labels[index]->setText(ChipHtml(StatTitle(metric), value, StatAccent(metric)));
+        stat_labels[index]->setText(ChipHtml(StatTitle(metric), value));
     }
 
     QString HitchShortText() const {
@@ -1163,13 +1175,15 @@ QProgressBar::chunk { background: #4CC9F0; border-radius: 5px; }
                             bool load_valid) {
         const bool have_frames = !history.empty();
         const auto& latest = have_frames ? history.back() : empty_frame;
-        SetChip(StatMetric::Fps,
-                summary.frames != 0 ? QString::number(summary.fps, 'f', 1) : QStringLiteral("--"));
+        SetChip(StatMetric::Fps, summary.frames != 0
+                                     ? QObject::tr("%1 fps").arg(summary.fps, 0, 'f', 1)
+                                     : QStringLiteral("--"));
         SetChip(StatMetric::FrameTime, have_frames && latest.interval_ms > 0
-                                           ? QString::number(latest.interval_ms, 'f', 2)
+                                           ? QObject::tr("%1 ms").arg(latest.interval_ms, 0, 'f', 2)
                                            : QStringLiteral("--"));
-        SetChip(StatMetric::Low1,
-                summary.low1 > 0 ? QString::number(summary.low1, 'f', 1) : QStringLiteral("--"));
+        SetChip(StatMetric::Low1, summary.low1 > 0
+                                      ? QObject::tr("%1 fps").arg(summary.low1, 0, 'f', 1)
+                                      : QStringLiteral("--"));
         SetChip(StatMetric::GpuBusy, load.gpu_known ? QStringLiteral("%1%").arg(load.gpu, 0, 'f', 0)
                                                     : QStringLiteral("--"));
         SetChip(StatMetric::GameCpu, load.cpu_known ? QStringLiteral("%1%").arg(load.cpu, 0, 'f', 0)
