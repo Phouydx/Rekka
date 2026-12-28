@@ -46,7 +46,7 @@ namespace {
 constexpr int STATS_INTERVAL_MS = 250;
 constexpr int PAINT_INTERVAL_MS = 33;
 constexpr std::size_t MAX_HISTORY_FRAMES = 8192;
-constexpr int DEFAULT_WINDOW_MS = 2000;
+constexpr int DEFAULT_WINDOW_MS = 10000;
 constexpr int CHART_WIDTH = 608;
 constexpr int CHART_HEIGHT = 328;
 constexpr int COMPACT_CHART_WIDTH = 300;
