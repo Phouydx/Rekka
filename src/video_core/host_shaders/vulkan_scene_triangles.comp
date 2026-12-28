@@ -1,0 +1,55 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eden-RL contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Turns the triangles that the game sent to the screen back into triangles in its world. The
+// camera is at the origin, so that numbers stay small and exact.
+
+#version 460
+#extension GL_EXT_buffer_reference : require
+
+layout(local_size_x = 64) in;
+
+layout(buffer_reference, std430, buffer_reference_align = 16) readonly buffer ClipPositions {
+    vec4 data[];
+};
+layout(buffer_reference, std430, buffer_reference_align = 4) writeonly buffer WorldPositions {
+    float data[];
+};
+
+layout(push_constant, std430) uniform Constants {
+    vec4 clip_to_world[3]; // By rows, from clip x, y and w
+    ClipPositions source;
+    WorldPositions target;
+    uint first_triangle;
+    uint num_triangles;
+};
+
+void main() {
+    // A dispatch is limited to 65535 groups on each side, so use two.
+    const uint index = gl_WorkGroupID.y * 1024 * 64 + gl_WorkGroupID.x * 64 + gl_LocalInvocationID.x;
+    if (index >= num_triangles) {
+        return;
+    }
+    const uint first = (first_triangle + index) * 3;
+    vec4 clip[3];
+    for (uint i = 0; i < 3; ++i) {
+        clip[i] = source.data[first + i];
+    }
+    // Flat drawings have no perspective. Places nobody wrote to are not numbers.
+    const bool flat_drawing = clip[0].w == clip[1].w && clip[0].w == clip[2].w && clip[0].w == 1.0;
+    bool valid = !flat_drawing;
+    for (uint i = 0; i < 3; ++i) {
+        valid = valid && !any(isnan(clip[i])) && !any(isinf(clip[i]));
+    }
+    // Strips are full of triangles without an area. They only slow the structure down.
+    valid = valid && clip[0] != clip[1] && clip[1] != clip[2] && clip[0] != clip[2];
+    for (uint i = 0; i < 3; ++i) {
+        const vec3 position =
+            vec3(dot(clip_to_world[0].xyz, clip[i].xyw), dot(clip_to_world[1].xyz, clip[i].xyw),
+                 dot(clip_to_world[2].xyz, clip[i].xyw));
+        // Rays skip a triangle that starts with this.
+        for (uint j = 0; j < 3; ++j) {
+            target.data[(first + i) * 3 + j] = valid ? position[j] : uintBitsToFloat(0x7fc00000u);
+        }
+    }
+}

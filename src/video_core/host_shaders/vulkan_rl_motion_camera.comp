@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#version 460 core
+
+// RL-Motion: works out how the camera alone moves every cell of a frame. That is exact for all
+// that stands still in the world, however fast the camera turns, and the motion search tries it
+// next to what it finds by itself.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(push_constant) uniform PushConstants {
+    // From this frame to the other one. x and y go from 0 to 1, z is the nearness.
+    mat4 to_other;
+    vec2 pixels; // Size of the largest level that is searched.
+};
+
+layout(binding = 0) uniform sampler2D depth;
+// xy: motion in pixels. z: 1 when it is known.
+layout(binding = 8, rgba16f) uniform writeonly restrict image2D result;
+
+const float CELL_SIZE = 4.0;
+
+void main() {
+    const ivec2 cell = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(cell, imageSize(result)))) {
+        return;
+    }
+    const vec2 position = (vec2(cell) + 0.5) * CELL_SIZE / pixels;
+    const vec4 there = to_other * vec4(position, textureLod(depth, position, 0.0).r, 1.0);
+    vec4 value = vec4(0.0);
+    if (there.w > 1e-6) {
+        const vec2 motion = (there.xy / there.w - position) * pixels;
+        if (all(lessThan(abs(motion), pixels))) {
+            value = vec4(motion, 1.0, 0.0);
+        }
+    }
+    imageStore(result, cell, value);
+}

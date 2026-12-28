@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#version 460 core
+
+// RL-Motion: lays what is known about the picture of a game over the finished frame.
+// Red is the depth, where greater is nearer, and 0 outside of the picture. Green is 1 where the
+// game drew its interface.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(push_constant) uniform PushConstants {
+    vec4 screen;        // Where the picture is in the frame: position and size, from 0 to 1.
+    vec4 depth_source;  // The part of the depth buffer that is shown: left, top, right, bottom.
+    vec4 picture_source; // The same for the picture.
+    int has_depth;
+    int reversed; // Whether nearer is greater in the depth buffer.
+    int has_hud;
+};
+
+layout(binding = 0) uniform sampler2D depth;
+layout(binding = 1) uniform sampler2D picture;
+layout(binding = 2) uniform sampler2D picture_without_hud;
+layout(binding = 3, rg32f) uniform writeonly restrict image2D result;
+
+void main() {
+    const ivec2 texel = ivec2(gl_GlobalInvocationID.xy);
+    const vec2 size = vec2(imageSize(result));
+    if (any(greaterThanEqual(vec2(texel), size))) {
+        return;
+    }
+    const vec2 position = ((vec2(texel) + 0.5) / size - screen.xy) / screen.zw;
+    vec2 value = vec2(0.0);
+    if (all(greaterThanEqual(position, vec2(0.0))) && all(lessThan(position, vec2(1.0)))) {
+        if (has_depth != 0) {
+            const float raw =
+                textureLod(depth, mix(depth_source.xy, depth_source.zw, position), 0.0).r;
+            value.r = reversed != 0 ? raw : 1.0 - raw;
+        }
+        if (has_hud != 0) {
+            // Text is thin, so look at all pixels of the frame that this one stands for.
+            float change = 0.0;
+            for (int i = 0; i < 4; ++i) {
+                const vec2 side = (vec2(i & 1, i >> 1) - 0.5) * 0.5 / size / screen.zw;
+                const vec2 at = mix(picture_source.xy, picture_source.zw, position + side);
+                const vec3 difference = abs(textureLod(picture, at, 0.0).rgb -
+                                            textureLod(picture_without_hud, at, 0.0).rgb);
+                change = max(change, max(difference.r, max(difference.g, difference.b)));
+            }
+            value.g = smoothstep(0.02, 0.06, change);
+        }
+    }
+    imageStore(result, texel, vec4(value, 0.0, 0.0));
+}

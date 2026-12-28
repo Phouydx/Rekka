@@ -1,0 +1,98 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#version 460 core
+
+// RL-Motion: finds the parts of the picture that are drawn on top of the scene, such as HUD text.
+// Those are pixels that stand out from their surroundings and are the same in both frames.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(push_constant) uniform PushConstants {
+    int has_hud; // Whether the game's own interface is known.
+};
+
+layout(binding = 0) uniform sampler2D older;
+layout(binding = 1) uniform sampler2D newer;
+layout(binding = 2) uniform sampler2D older_scene; // Green: 1 where the interface is.
+layout(binding = 3) uniform sampler2D newer_scene;
+layout(binding = 8, rgba8) uniform writeonly restrict image2D result;
+
+const float CONTRAST = 0.12;
+// How far to look for an outline, in steps.
+const int REACH = 14;
+
+ivec2 size_max;
+
+vec3 Older(ivec2 position) {
+    return texelFetch(older, clamp(position, ivec2(0), size_max), 0).rgb;
+}
+
+vec3 Newer(ivec2 position) {
+    return texelFetch(newer, clamp(position, ivec2(0), size_max), 0).rgb;
+}
+
+float Largest(vec3 value) {
+    return max(value.r, max(value.g, value.b));
+}
+
+bool Unchanged(ivec2 position) {
+    return Largest(abs(Older(position) - Newer(position))) < 0.012;
+}
+
+// Whether a plain place lies within something unchanged with an outline, like the inside of a heart.
+bool Enclosed(ivec2 position, vec3 center) {
+    const ivec2 directions[4] = ivec2[](ivec2(1, 0), ivec2(0, 1), ivec2(-1, 0), ivec2(0, -1));
+    const int stride = max((min(size_max.x, size_max.y) + 270) / 540, 1);
+    int open = 0;
+    for (int i = 0; i < 4 && open < 2; ++i) {
+        bool found = false;
+        for (int j = 1; j <= REACH && !found; ++j) {
+            const ivec2 at = position + directions[i] * (j * stride);
+            if (!Unchanged(at)) {
+                break;
+            }
+            found = Largest(abs(Older(at) - center)) > CONTRAST;
+        }
+        open += found ? 0 : 1;
+    }
+    return open < 2;
+}
+
+void main() {
+    const ivec2 position = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(position, imageSize(result)))) {
+        return;
+    }
+    size_max = textureSize(older, 0) - 1;
+
+    // Red is what was found in the picture, and blue what the game drew as its interface.
+    // Most pixels of a moving picture are out after the first look.
+    const vec3 center = Older(position);
+    bool overlay = Unchanged(position);
+    if (overlay) {
+        int same = 0;
+        for (int y = -1; y <= 1; ++y) {
+            for (int x = -1; x <= 1; ++x) {
+                same += Unchanged(position + ivec2(x, y)) ? 1 : 0;
+            }
+        }
+        overlay = same >= 3;
+    }
+    if (overlay) {
+        float contrast = 0.0;
+        for (int y = -2; y <= 2; ++y) {
+            for (int x = -2; x <= 2; ++x) {
+                contrast = max(contrast, Largest(abs(Older(position + ivec2(x, y)) - center)));
+            }
+        }
+        // The search for an outline is only needed when the game does not tell.
+        overlay = contrast > CONTRAST || (has_hud == 0 && Enclosed(position, center));
+    }
+    float hud = 0.0;
+    if (has_hud != 0) {
+        const vec2 at = (vec2(position) + 0.5) / vec2(size_max + 1);
+        hud = min(textureLod(older_scene, at, 0.0).g, textureLod(newer_scene, at, 0.0).g);
+    }
+    imageStore(result, position, vec4(overlay ? 1.0 : 0.0, 0.0, hud > 0.4 ? 1.0 : 0.0, 1.0));
+}

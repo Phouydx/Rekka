@@ -1,0 +1,169 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#version 460 core
+
+// RL-Motion, step 2: motion search.
+// Finds, for every 4x4 cell of frame A, where its content went in frame B. Runs from the smallest
+// pyramid level to the largest, each level refining the answer of the one before it.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(push_constant) uniform PushConstants {
+    int radius;     // Whole pixel search distance around the best starting guess.
+    int has_coarse; // Zero on the smallest level, which has nothing to start from.
+    int subpixel;   // Refine below one pixel. Only useful on the largest level.
+    float smoothness;
+    int camera_scale; // Size of a pixel in pixels of the largest level, zero without a camera.
+};
+
+layout(binding = 0) uniform sampler2D frame_a;
+layout(binding = 1) uniform sampler2D frame_b;
+layout(binding = 2) uniform sampler2D coarse_flow;
+layout(binding = 3) uniform sampler2D camera_motion; // In pixels of the largest level.
+// xy: motion in pixels of this level. z: how badly the best match fits. w: how detailed the cell is.
+layout(binding = 8, rgba16f) uniform writeonly restrict image2D result;
+
+const int CELL = 4;
+const int WINDOW = 8;
+
+const int QUADS = WINDOW / 2;
+
+// Four pixels at a time.
+vec4 block[QUADS * QUADS];
+ivec2 origin;
+vec2 pixel_size;
+ivec2 expected = ivec2(0);
+ivec2 camera = ivec2(0);
+bool has_camera = false;
+
+float Difference(ivec2 motion) {
+    float sum = 0.0;
+    const vec2 corner = vec2(origin + motion + 1);
+    for (int y = 0; y < QUADS; ++y) {
+        for (int x = 0; x < QUADS; ++x) {
+            const vec2 position = (corner + vec2(x, y) * 2.0) * pixel_size;
+            sum += dot(abs(block[y * QUADS + x] - textureGather(frame_b, position)), vec4(1.0));
+        }
+    }
+    return sum / float(WINDOW * WINDOW);
+}
+
+float Minimum(float before, float center, float after) {
+    const float curvature = before - 2.0 * center + after;
+    return curvature > 1e-5 ? clamp(0.5 * (before - after) / curvature, -0.5, 0.5) : 0.0;
+}
+
+// Motions far from both the surroundings and the camera need a better match to win.
+float Penalty(ivec2 motion) {
+    float away = distance(vec2(motion), vec2(expected));
+    if (has_camera) {
+        away = min(away, distance(vec2(motion), vec2(camera)) + 0.5);
+    }
+    return smoothness * min(away, 8.0);
+}
+
+void main() {
+    const ivec2 cell = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(cell, imageSize(result)))) {
+        return;
+    }
+    origin = cell * CELL + CELL / 2 - WINDOW / 2;
+    pixel_size = 1.0 / vec2(textureSize(frame_a, 0));
+
+    float mean = 0.0;
+    for (int y = 0; y < QUADS; ++y) {
+        for (int x = 0; x < QUADS; ++x) {
+            const vec4 values =
+                textureGather(frame_a, (vec2(origin + 1) + vec2(x, y) * 2.0) * pixel_size);
+            block[y * QUADS + x] = values;
+            mean += dot(values, vec4(1.0));
+        }
+    }
+    mean /= float(WINDOW * WINDOW);
+    float detail = 0.0;
+    for (int i = 0; i < QUADS * QUADS; ++i) {
+        detail += dot(abs(block[i] - mean), vec4(1.0));
+    }
+    detail /= float(WINDOW * WINDOW);
+
+    // Standing still is always a candidate, so menus and HUD text stay put.
+    ivec2 best = ivec2(0);
+    float best_difference = Difference(best);
+    float best_cost = best_difference;
+
+    if (camera_scale != 0) {
+        const vec4 value = texelFetch(
+            camera_motion, min(cell * camera_scale + camera_scale / 2,
+                               textureSize(camera_motion, 0) - 1), 0);
+        has_camera = value.z > 0.5;
+        camera = ivec2(round(value.xy / float(camera_scale)));
+    }
+
+    if (has_coarse != 0) {
+        const ivec2 coarse_max = textureSize(coarse_flow, 0) - 1;
+        const ivec2 parent = cell / 2;
+        const ivec2 side = (cell & 1) * 2 - 1;
+        expected =
+            ivec2(round(texelFetch(coarse_flow, clamp(parent, ivec2(0), coarse_max), 0).xy * 2.0));
+        best_cost += Penalty(best);
+        // Still pictures are common, and nothing can be better than a perfect match.
+        if (best_cost == 0.0) {
+            imageStore(result, cell, vec4(0.0, 0.0, 0.0, detail));
+            return;
+        }
+        const ivec2 neighbors[5] =
+            ivec2[](ivec2(0), ivec2(side.x, 0), ivec2(0, side.y), side, -side);
+        for (int i = 0; i < 5; ++i) {
+            const ivec2 position = clamp(parent + neighbors[i], ivec2(0), coarse_max);
+            const ivec2 motion = ivec2(round(texelFetch(coarse_flow, position, 0).xy * 2.0));
+            // The neighbors mostly agree with each other.
+            if (motion == best) {
+                continue;
+            }
+            const float difference = Difference(motion);
+            const float cost = difference + Penalty(motion);
+            if (cost < best_cost) {
+                best = motion;
+                best_cost = cost;
+                best_difference = difference;
+            }
+        }
+    }
+    if (has_camera && camera != best) {
+        const float difference = Difference(camera);
+        const float cost = difference + Penalty(camera);
+        if (cost < best_cost) {
+            best = camera;
+            best_cost = cost;
+            best_difference = difference;
+        }
+    }
+
+    const ivec2 start = best;
+    for (int y = -radius; y <= radius; ++y) {
+        for (int x = -radius; x <= radius; ++x) {
+            if (x == 0 && y == 0) {
+                continue;
+            }
+            const ivec2 motion = start + ivec2(x, y);
+            const float difference = Difference(motion);
+            const float cost = difference + Penalty(motion);
+            if (cost < best_cost) {
+                best = motion;
+                best_cost = cost;
+                best_difference = difference;
+            }
+        }
+    }
+
+    vec2 motion = vec2(best);
+    // A perfect whole pixel match needs no refinement. This keeps still images perfectly still.
+    if (subpixel != 0 && best_difference > 0.0005) {
+        motion.x += Minimum(Difference(best - ivec2(1, 0)), best_difference,
+                            Difference(best + ivec2(1, 0)));
+        motion.y += Minimum(Difference(best - ivec2(0, 1)), best_difference,
+                            Difference(best + ivec2(0, 1)));
+    }
+    imageStore(result, cell, vec4(motion, best_difference, detail));
+}

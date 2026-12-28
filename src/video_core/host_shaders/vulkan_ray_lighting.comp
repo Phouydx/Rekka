@@ -1,0 +1,233 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eden-RL contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Follows light through the triangles of the scene. Writes how much of the sky each point sees,
+// the light that nearby surfaces throw on it, and mirror images on flat ground and water.
+
+#version 460
+#extension GL_EXT_ray_query : require
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference_uvec2 : require
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 0) uniform sampler2D color_map; // Linear light, with smaller copies
+layout(set = 0, binding = 1) uniform sampler2D depth_map; // 1 at the camera, 0 far away
+layout(set = 0, binding = 2, rgba16f) uniform writeonly image2D light_image;
+layout(set = 0, binding = 3, rgba16f) uniform writeonly image2D normal_image;
+layout(set = 0, binding = 4, rgba16f) uniform writeonly image2D mirror_image;
+
+layout(buffer_reference, std430, buffer_reference_align = 4) readonly buffer Positions {
+    float data[];
+};
+
+layout(push_constant, std430) uniform Constants {
+    vec4 world_to_screen[3]; // By rows, gives picture x and y times distance, and distance
+    vec4 screen_to_world[3]; // The inverse. The fourth column of both holds other numbers.
+    uvec2 structure;
+    Positions positions;
+    uint first_masked; // First triangle of the second geometry
+    uint frame;
+    uint num_rays;
+    float center; // Of the picture's pixel, inside of the traced one
+};
+
+// distance = depth_scale / (depth - depth_offset)
+#define depth_scale (world_to_screen[0].w)
+#define depth_offset (world_to_screen[1].w)
+#define size (world_to_screen[2].w)
+#define mirror (screen_to_world[0].w)
+// Size of a traced pixel on the picture
+#define texel (vec2(screen_to_world[1].w, screen_to_world[2].w))
+
+const float PI = 3.14159265;
+const float FAR = 1e6;
+/// Surfaces that are not in the picture are taken to be darker than the ones that are.
+const float HIDDEN_LIGHT = 0.35;
+
+uint random_state;
+
+float Random() {
+    random_state = random_state * 747796405u + 2891336453u;
+    uint word = ((random_state >> ((random_state >> 28) + 4u)) ^ random_state) * 277803737u;
+    word = (word >> 22) ^ word;
+    return float(word >> 8) * (1.0 / 16777216.0);
+}
+
+vec3 ToWorld(vec2 screen, float distance) {
+    const vec3 p = vec3(screen, 1.0) * distance;
+    return vec3(dot(screen_to_world[0].xyz, p), dot(screen_to_world[1].xyz, p),
+                dot(screen_to_world[2].xyz, p));
+}
+
+vec3 ToScreen(vec3 world) {
+    return vec3(dot(world_to_screen[0].xyz, world), dot(world_to_screen[1].xyz, world),
+                dot(world_to_screen[2].xyz, world));
+}
+
+float Distance(float depth) {
+    const float value = depth_scale / (depth - depth_offset);
+    return value > 0.0 ? value : FAR;
+}
+
+float DistanceAt(vec2 screen) {
+    // Depth must not be mixed at outlines.
+    const ivec2 extent = textureSize(depth_map, 0);
+    return Distance(texelFetch(depth_map, clamp(ivec2(screen / texel), ivec2(0), extent - 1), 0).x);
+}
+
+struct Hit {
+    bool found;
+    float t;
+    vec3 position;
+    vec3 normal;
+};
+
+vec3 Corner(uint index) {
+    return vec3(positions.data[index * 3], positions.data[index * 3 + 1],
+                positions.data[index * 3 + 2]);
+}
+
+Hit Trace(vec3 origin, vec3 direction, float shortest, float longest) {
+    rayQueryEXT query;
+    rayQueryInitializeEXT(query, accelerationStructureEXT(structure), gl_RayFlagsNoneEXT, 0xff,
+                          origin, shortest, direction, longest);
+    while (rayQueryProceedEXT(query)) {
+        // The holes in leaves and grass are not known, so let half of the rays through.
+        if (rayQueryGetIntersectionTypeEXT(query, false) ==
+                gl_RayQueryCandidateIntersectionTriangleEXT &&
+            Random() < 0.5) {
+            rayQueryConfirmIntersectionEXT(query);
+        }
+    }
+    Hit hit;
+    hit.found = rayQueryGetIntersectionTypeEXT(query, true) ==
+                gl_RayQueryCommittedIntersectionTriangleEXT;
+    if (!hit.found) {
+        return hit;
+    }
+    hit.t = rayQueryGetIntersectionTEXT(query, true);
+    hit.position = origin + direction * hit.t;
+    const uint triangle = rayQueryGetIntersectionPrimitiveIndexEXT(query, true) +
+                          (rayQueryGetIntersectionGeometryIndexEXT(query, true) == 1 ? first_masked
+                                                                                    : 0);
+    const vec3 a = Corner(triangle * 3);
+    const vec3 b = Corner(triangle * 3 + 1);
+    const vec3 c = Corner(triangle * 3 + 2);
+    hit.normal = normalize(cross(b - a, c - a));
+    if (any(isnan(hit.normal))) {
+        hit.normal = -direction;
+    }
+    hit.normal = dot(hit.normal, direction) > 0.0 ? -hit.normal : hit.normal;
+    return hit;
+}
+
+/// The light that leaves a point, read from the picture where it can be seen there.
+vec3 LightAt(vec3 position, vec3 average, float level) {
+    const vec3 projected = ToScreen(position);
+    if (projected.z <= 0.0) {
+        return average * HIDDEN_LIGHT;
+    }
+    const vec2 screen = projected.xy / projected.z;
+    const vec2 edge = min(screen, 1.0 - screen);
+    if (min(edge.x, edge.y) <= 0.0) {
+        return average * HIDDEN_LIGHT;
+    }
+    const float seen = DistanceAt(screen);
+    const bool visible = abs(seen - projected.z) < projected.z * 0.03;
+    const vec3 light = visible ? textureLod(color_map, screen, level).rgb : average * HIDDEN_LIGHT;
+    return mix(average * HIDDEN_LIGHT, light, clamp(min(edge.x, edge.y) * 20.0, 0.0, 1.0));
+}
+
+void main() {
+    const ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    const ivec2 extent = imageSize(light_image);
+    if (any(greaterThanEqual(pixel, extent))) {
+        return;
+    }
+    // Exactly where the depth was read, or flat ground would end up beside its triangles
+    const vec2 screen = (vec2(pixel) + center) * texel;
+    const float depth = texelFetch(depth_map, pixel, 0).x;
+    const float distance = Distance(depth);
+    imageStore(mirror_image, pixel, vec4(0.0));
+    if (depth <= 0.0 || distance >= FAR) {
+        imageStore(light_image, pixel, vec4(0.0, 0.0, 0.0, 1.0));
+        imageStore(normal_image, pixel, vec4(0.0));
+        return;
+    }
+    random_state = uint(pixel.x) * 1973u + uint(pixel.y) * 9277u + frame * 26699u;
+    Random();
+
+    vec3 position = ToWorld(screen, distance);
+    const float length_to_point = length(position);
+    const vec3 view = position / length_to_point;
+
+    // The triangle that is seen here gives the exact place. Some things, such as water, are not
+    // among the triangles, and then the depth around the pixel has to do.
+    vec3 normal;
+    float space = 0.002; // Rays must not hit the surface that they start from
+    const Hit first = Trace(vec3(0.0), view, length_to_point * 0.985, length_to_point * 1.015);
+    if (first.found) {
+        position = first.position;
+        normal = first.normal;
+    } else {
+        const vec3 right = ToWorld(screen + vec2(texel.x, 0), DistanceAt(screen + vec2(texel.x, 0))) - position;
+        const vec3 left = position - ToWorld(screen - vec2(texel.x, 0), DistanceAt(screen - vec2(texel.x, 0)));
+        const vec3 down = ToWorld(screen + vec2(0, texel.y), DistanceAt(screen + vec2(0, texel.y))) - position;
+        const vec3 up = position - ToWorld(screen - vec2(0, texel.y), DistanceAt(screen - vec2(0, texel.y)));
+        const vec3 dx = dot(right, right) < dot(left, left) ? right : left;
+        const vec3 dy = dot(down, down) < dot(up, up) ? down : up;
+        normal = normalize(cross(dy, dx));
+        if (any(isnan(normal))) {
+            normal = -view;
+        }
+        normal = dot(normal, view) > 0.0 ? -normal : normal;
+        space = 0.01;
+    }
+    imageStore(normal_image, pixel, vec4(normal, distance));
+
+    const vec3 average = textureLod(color_map, vec2(0.5), 16.0).rgb;
+    const vec3 origin = position + normal * length_to_point * space;
+    const float reach = size * distance * 0.25;
+
+    const vec3 tangent = normalize(abs(normal.y) < 0.9 ? cross(normal, vec3(0, 1, 0))
+                                                       : cross(normal, vec3(1, 0, 0)));
+    const vec3 bitangent = cross(normal, tangent);
+    vec3 light = vec3(0.0);
+    float open = 0.0;
+    for (uint i = 0; i < num_rays; ++i) {
+        const float radius = sqrt((float(i) + Random()) / float(num_rays));
+        const float angle = Random() * 2.0 * PI;
+        const vec3 direction = tangent * (radius * cos(angle)) + bitangent * (radius * sin(angle)) +
+                               normal * sqrt(max(1.0 - radius * radius, 0.0));
+        const Hit hit = Trace(origin, direction, 0.0, FAR);
+        if (!hit.found) {
+            open += 1.0;
+            continue;
+        }
+        const float away = clamp(hit.t / reach, 0.0, 1.0);
+        open += away * away;
+        // Bright single points would show up as dots.
+        light += min(LightAt(hit.position, average, 2.0), vec3(4.0)) * (1.0 - away * 0.5);
+    }
+    imageStore(light_image, pixel, vec4(light, open) / float(num_rays));
+
+    if (mirror > 0.0 && normal.y > 0.985) {
+        const vec3 direction = reflect(view, normal);
+        const Hit hit = Trace(origin, direction, 0.0, FAR);
+        const float facing = clamp(1.0 + dot(view, normal), 0.0, 1.0);
+        const float strength = mirror * (0.04 + 0.96 * pow(facing, 5.0));
+        // The sky is not among the triangles. Use the picture where the ray leaves it.
+        const vec3 end = hit.found ? hit.position : origin + direction * distance * 50.0;
+        const vec3 projected = ToScreen(end);
+        const vec2 at = projected.xy / max(projected.z, 1e-6);
+        const vec2 edge = min(at, 1.0 - at);
+        const float inside =
+            projected.z > 0.0 ? clamp(min(edge.x, edge.y) * 10.0, 0.0, 1.0) : 0.0;
+        const float seen = inside > 0.0 ? DistanceAt(at) : 0.0;
+        const bool visible = hit.found ? abs(seen - projected.z) < projected.z * 0.05
+                                       : seen > distance * 10.0;
+        const float weight = visible ? strength * inside : 0.0;
+        imageStore(mirror_image, pixel, vec4(textureLod(color_map, at, 0.0).rgb * weight, weight));
+    }
+}

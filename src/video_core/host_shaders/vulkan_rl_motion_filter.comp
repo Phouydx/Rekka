@@ -1,0 +1,43 @@
+// SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#version 460 core
+
+// RL-Motion, step 3: replaces every motion with the most typical one of its 3x3 neighborhood, which
+// removes single wrong matches without blurring the edges between moving objects.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0) uniform sampler2D source;
+layout(binding = 8, rgba16f) uniform writeonly restrict image2D result;
+
+void main() {
+    const ivec2 cell = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(cell, imageSize(result)))) {
+        return;
+    }
+    const ivec2 size_max = textureSize(source, 0) - 1;
+    vec4 values[9];
+    float weights[9];
+    for (int i = 0; i < 9; ++i) {
+        const ivec2 offset = ivec2(i % 3, i / 3) - 1;
+        values[i] = texelFetch(source, clamp(cell + offset, ivec2(0), size_max), 0);
+        // Detailed cells that matched well know best.
+        weights[i] = (values[i].w + 0.004) / (values[i].z + 0.004);
+    }
+    weights[4] *= 2.0;
+
+    int best = 4;
+    float best_sum = 1e30;
+    for (int i = 0; i < 9; ++i) {
+        float sum = 0.0;
+        for (int j = 0; j < 9; ++j) {
+            sum += weights[j] * min(distance(values[i].xy, values[j].xy), 16.0);
+        }
+        if (sum < best_sum) {
+            best_sum = sum;
+            best = i;
+        }
+    }
+    imageStore(result, cell, vec4(values[best].xy, values[4].zw));
+}
