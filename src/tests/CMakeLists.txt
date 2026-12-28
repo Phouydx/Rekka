@@ -16,6 +16,7 @@ add_executable(tests
     common/rl_xray.cpp
     common/rl_multicore.cpp
     common/rl_latency.cpp
+    common/rl_metrics.cpp
     common/rl_refresh_lock.cpp
     common/scratch_buffer.cpp
     common/undefined_fix.cpp

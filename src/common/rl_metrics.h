@@ -18,7 +18,67 @@ struct Frame {
     double elapsed_ms, interval_ms;
     std::uint64_t usage_bytes, soft_bytes;
     XRay::Sample xray{};
+    std::int64_t clock_ns{};
 };
+
+enum class MonitorMetric {
+    FrameTime,
+    FrameRate,
+    VramUsed,
+    GpuBusy,
+    GameCpuBusy,
+    RenderThreadBusy,
+    WorkerBusy,
+    ShaderBusy,
+    PipelineBuilds,
+    SkippedDraws,
+};
+
+struct MonitorValue {
+    double value{};
+    bool known{};
+};
+
+inline MonitorValue ReadMonitorMetric(const Frame& frame, MonitorMetric metric) {
+    const auto percent = [&frame](double busy, bool known = true) {
+        if (!known || frame.interval_ms <= 0) {
+            return MonitorValue{};
+        }
+        return MonitorValue{std::clamp(100.0 * busy / frame.interval_ms, 0.0, 100.0), true};
+    };
+    const auto part = [&frame](XRay::Part part) {
+        return frame.xray.parts_ms[static_cast<std::size_t>(part)];
+    };
+    switch (metric) {
+    case MonitorMetric::FrameTime:
+        return {frame.interval_ms, frame.interval_ms > 0};
+    case MonitorMetric::FrameRate:
+        return {frame.interval_ms > 0 ? 1000.0 / frame.interval_ms : 0.0, frame.interval_ms > 0};
+    case MonitorMetric::VramUsed:
+        return {static_cast<double>(frame.usage_bytes) / (1024 * 1024), true};
+    case MonitorMetric::GpuBusy:
+        return percent(frame.xray.gpu_busy_ms, frame.xray.gpu_known);
+    case MonitorMetric::GameCpuBusy: {
+        const auto idle = *std::min_element(frame.xray.parts_ms.begin(),
+                                            frame.xray.parts_ms.begin() + XRay::NUM_CORES);
+        return percent(frame.interval_ms - idle, frame.xray.cpu_known);
+    }
+    case MonitorMetric::RenderThreadBusy:
+        return percent(frame.interval_ms - part(XRay::Part::RenderIdle) -
+                       part(XRay::Part::RenderBlocked));
+    case MonitorMetric::WorkerBusy:
+        return percent(frame.interval_ms - part(XRay::Part::WorkerIdle) -
+                           part(XRay::Part::WorkerBuild),
+                       frame.xray.worker_known);
+    case MonitorMetric::ShaderBusy:
+        return percent(part(XRay::Part::RenderShader) + part(XRay::Part::WorkerBuild));
+    case MonitorMetric::PipelineBuilds:
+        return {static_cast<double>(frame.xray.pipelines), true};
+    case MonitorMetric::SkippedDraws:
+        return {static_cast<double>(frame.xray.skipped_draws), true};
+    }
+    return {};
+}
 struct Batch {
     std::vector<Frame> frames;
     std::uint64_t dropped{};
@@ -93,10 +153,11 @@ inline void Tick(Clock::time_point now) {
     const auto xray_now = XRay::ReadTotals();
     if (Detail::previous != Clock::time_point{}) {
         if (Detail::pending.frames.size() < 4096) {
-            Detail::pending.frames.push_back({Ms(now - Detail::start).count(),
-                                              Ms(now - Detail::previous).count(),
-                                              Detail::usage, Detail::soft,
-                                              XRay::Difference(xray_now, Detail::xray_before)});
+            Detail::pending.frames.push_back(
+                {Ms(now - Detail::start).count(), Ms(now - Detail::previous).count(), Detail::usage,
+                 Detail::soft, XRay::Difference(xray_now, Detail::xray_before),
+                 std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch())
+                     .count()});
         } else {
             ++Detail::pending.dropped;
         }
@@ -111,17 +172,24 @@ inline void Tick() {
     }
 }
 
-inline Batch Drain(bool stop = false) {
-    Batch result;
-    if (!stop) {
-        result.frames.reserve(4096);
-    }
+inline void Drain(Batch& result, bool stop = false) {
+    result.frames.clear();
+    result.dropped = 0;
     std::scoped_lock lock{Detail::mutex};
     if (stop) {
         Detail::enabled = false;
         XRay::Detail::enabled = false;
     }
-    std::swap(result, Detail::pending);
+    std::swap(result.frames, Detail::pending.frames);
+    std::swap(result.dropped, Detail::pending.dropped);
+    if (!stop) {
+        Detail::pending.frames.reserve(4096);
+    }
+}
+
+inline Batch Drain(bool stop = false) {
+    Batch result;
+    Drain(result, stop);
     return result;
 }
 } // namespace RL

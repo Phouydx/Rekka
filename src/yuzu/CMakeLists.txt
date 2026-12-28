@@ -247,6 +247,7 @@ add_executable(yuzu
     rekka/rekka_shell.h rekka/rekka_shell.cpp
     render/shader_menu.h render/shader_menu.cpp
     render/performance_overlay.h render/performance_overlay.cpp render/performance_overlay.ui
+    render/rl_monitor.h render/rl_monitor.cpp
     libqt_common.h libqt_common.cpp
     updater/update_dialog.h updater/update_dialog.cpp updater/update_dialog.ui
 
