@@ -109,9 +109,10 @@ Rekka does **not** include games, encryption keys, or firmware.
 - **Multi-Module IPSwitch Patching:** Loads `.pchtxt` and `.pchtxt.txt` text patches from
   `atmosphere/contents/<title id>/exefs` for any loaded module matching `@nsobid` (toggleable via
   the game's `SDMC` add-on checkbox).
-- **Performance Monitor & Bottleneck Analyzer:** Real-time overlay and graph window for FPS, frame
-  times, render/present latency, per-stage bottleneck analysis (CPU, GPU, render thread, worker,
-  shaders), VRAM usage, and local CSV logging.
+- **Performance Monitor & Bottleneck Analyzer:** Real-time overlay plus a customizable tabbed
+  graph window with continuously scrolling FPS, frame-time, and VRAM charts, render/present
+  latency, per-stage bottleneck analysis (CPU, GPU, render thread, worker, shaders), and local
+  CSV logging.
 
 ### Dual-Core Single-File Launcher (PGO + ThinLTO)
 - **Two Optimized Cores, One Executable:** `Rekka.exe` embeds both an AMD Zen 4/5 (`-march=znver4`,

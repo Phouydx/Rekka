@@ -94,8 +94,8 @@ top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV l
 - Applies IPSwitch `.pchtxt` and `.pchtxt.txt` patches from `atmosphere/contents/<title id>/exefs`
   for any loaded module matching `@nsobid` (controlled by the game's `SDMC` add-on checkbox).
 - *Memory Layout* lists *12GB DRAM* without the legacy *(Unsafe)* tag.
-- **Performance Monitor & Bottleneck Analyzer:** Live FPS, frame-time, latency, bottleneck, and
-  VRAM graphs with CSV recording.
+- **Performance Monitor & Bottleneck Analyzer:** Customizable tabbed monitor with continuously
+  scrolling FPS, frame-time, and VRAM graphs, latency and bottleneck breakdowns, and CSV recording.
 
 ### Dual-Core Single-File Launcher & PGO
 - `Rekka.exe` bundles both an AMD Zen 4/5 (`-march=znver4`, AVX-512) core and an x86-64-v3 (AVX2)
