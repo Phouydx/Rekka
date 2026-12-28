@@ -61,6 +61,11 @@ top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV l
   `VkLatencySleepModeInfoNV` (`lowLatencyMode = VK_FALSE`) instead of `nullptr`, and
   `RendererVulkan::~RendererVulkan()` resets `StateTracker` dirty-flag pointers before draining the
   scheduler so shutdown never touches freed channel state.
+- **Frame-Lifecycle Hardening (v1.1.0):** Deferred query-counter writes resolve their host
+  addresses when they execute instead of when they are queued, NVIDIA low-latency driver calls are
+  serialized with swapchain acquire/present, and GPU work is drained and joined before renderer
+  teardown. Closing a per-game configuration restores the global configuration state, and graphics
+  settings restore buttons that are absent from the persistent settings tab are guarded.
 
 ### Graphics Suite & Scene Capture
 - Integrated ReShade-compatible post-processing chain (`effect_chain`, `scene_capture`,
@@ -96,6 +101,10 @@ top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV l
 - *Memory Layout* lists *12GB DRAM* without the legacy *(Unsafe)* tag.
 - **Performance Monitor & Bottleneck Analyzer:** Customizable tabbed monitor with continuously
   scrolling FPS, frame-time, and VRAM graphs, latency and bottleneck breakdowns, and CSV recording.
+  `src/yuzu/render/rl_monitor.cpp` paints at ~30 Hz, fixes the main chart at 608x328 px (546x264 px
+  plot, matching the in-game overlay) and the two compact charts at 300x176 px, keeps frame time on
+  a fixed 0–100 ms scale with 16.7/33.3 ms reference lines, and lets FPS, VRAM, and counter ranges
+  grow only when exceeded.
 
 ### Dual-Core Single-File Launcher & PGO
 - `Rekka.exe` bundles both an AMD Zen 4/5 (`-march=znver4`, AVX-512) core and an x86-64-v3 (AVX2)

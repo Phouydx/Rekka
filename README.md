@@ -90,6 +90,10 @@ Rekka does **not** include games, encryption keys, or firmware.
 - **Ultra Low Latency Mode (Experimental):** Optional per-game low-latency presentation path with
   1 ms threaded SDL controller polling, dedicated off-thread Joy-Con / Pro Controller rumble, and
   60/120 Hz Windows display refresh alignment.
+- **Vulkan Frame-Lifecycle Hardening:** Deferred GPU query counter writes resolve their host
+  addresses when they execute, NVIDIA low-latency driver calls are serialized with swapchain
+  acquire/present, and GPU work is drained before renderer teardown. Closing a per-game
+  configuration no longer leaks state into the persistent graphics settings page.
 
 ### Large Textures, Shadows & 10 GB / 12 GB Memory
 - **True 10 GB & 12 GB DRAM Layouts:** Switching between extended layouts properly rebuilds backing
@@ -112,7 +116,9 @@ Rekka does **not** include games, encryption keys, or firmware.
 - **Performance Monitor & Bottleneck Analyzer:** Real-time overlay plus a customizable tabbed
   graph window with continuously scrolling FPS, frame-time, and VRAM charts, render/present
   latency, per-stage bottleneck analysis (CPU, GPU, render thread, worker, shaders), and local
-  CSV logging.
+  CSV logging. The main page pairs one large chart with two compact ones at fixed sizes that
+  match the in-game overlay, plots frame time on a fixed 0–100 ms scale with 16.7 ms and 33.3 ms
+  reference lines, and uses a muted graphite palette with a warm amber primary line.
 
 ### Dual-Core Single-File Launcher (PGO + ThinLTO)
 - **Two Optimized Cores, One Executable:** `Rekka.exe` embeds both an AMD Zen 4/5 (`-march=znver4`,
