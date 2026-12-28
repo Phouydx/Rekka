@@ -84,8 +84,8 @@ $rcIco = "$launcher\eden-rl.ico" -replace '\\', '\\'
 ZEN4CORE RCDATA "$rcZen"
 V3CORE RCDATA "$rcV3"
 1 VERSIONINFO
- FILEVERSION 1,0,0,0
- PRODUCTVERSION 1,0,0,0
+ FILEVERSION 1,1,0,0
+ PRODUCTVERSION 1,1,0,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS 0x40004L
@@ -98,12 +98,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Rekka"
             VALUE "FileDescription", "Rekka"
-            VALUE "FileVersion", "1.0.0.0"
+            VALUE "FileVersion", "1.1.0.0"
             VALUE "InternalName", "Rekka"
             VALUE "LegalCopyright", "GPL-3.0-or-later"
             VALUE "OriginalFilename", "Rekka.exe"
             VALUE "ProductName", "Rekka"
-            VALUE "ProductVersion", "1.0.0.0"
+            VALUE "ProductVersion", "1.1.0.0"
         END
     END
     BLOCK "VarFileInfo"
