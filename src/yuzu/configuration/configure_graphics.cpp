@@ -209,7 +209,7 @@ void ConfigureGraphics::PopulateVSyncModeSelection(bool use_setting) {
         index++;
     }
 
-    if (!Settings::IsConfiguringGlobal()) {
+    if (!Settings::IsConfiguringGlobal() && vsync_restore_global_button != nullptr) {
         vsync_restore_global_button->setVisible(!Settings::values.vsync_mode.UsingGlobal());
 
         const Settings::VSyncMode global_vsync_mode = Settings::values.vsync_mode.GetValue(true);
@@ -438,8 +438,7 @@ void ConfigureGraphics::ApplyConfiguration() {
 
     Settings::values.vulkan_device.SetGlobal(true);
     auto const index = Settings::EnumMetadata<Settings::RendererBackend>::Index();
-    if (Settings::IsConfiguringGlobal() ||
-        (!Settings::IsConfiguringGlobal() && api_restore_global_button->isEnabled())) {
+    if (Settings::IsConfiguringGlobal() || !UsesGlobalGraphicsBackend()) {
         auto backend =
             index >= combobox_translations.size() ||
                     size_t(api_combobox->currentIndex()) >= combobox_translations.at(index).size()
@@ -484,7 +483,8 @@ void ConfigureGraphics::UpdateBackgroundColorButton(QColor color) {
 
 void ConfigureGraphics::UpdateAPILayout() {
     bool runtime_lock = !system.IsPoweredOn();
-    bool need_global = !(Settings::IsConfiguringGlobal() || api_restore_global_button->isEnabled());
+    const bool need_global =
+        !Settings::IsConfiguringGlobal() && UsesGlobalGraphicsBackend();
     vulkan_device = Settings::values.vulkan_device.GetValue(need_global);
     vulkan_device_widget->setEnabled(!need_global && runtime_lock);
 
@@ -511,10 +511,14 @@ void ConfigureGraphics::RetrieveVulkanDevices() {
     }
 }
 
+bool ConfigureGraphics::UsesGlobalGraphicsBackend() const {
+    return api_restore_global_button == nullptr || !api_restore_global_button->isEnabled();
+}
+
 Settings::RendererBackend ConfigureGraphics::GetCurrentGraphicsBackend() const {
     const auto selected_backend = [&]() {
         auto const index = Settings::EnumMetadata<Settings::RendererBackend>::Index();
-        if (!Settings::IsConfiguringGlobal() && !api_restore_global_button->isEnabled())
+        if (!Settings::IsConfiguringGlobal() && UsesGlobalGraphicsBackend())
             return Settings::values.renderer_backend.GetValue(true);
         return index >= combobox_translations.size() || size_t(api_combobox->currentIndex()) >=
                                                             combobox_translations.at(index).size()

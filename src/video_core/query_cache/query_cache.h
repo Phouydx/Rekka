@@ -258,11 +258,9 @@ void QueryCacheBase<Traits>::CounterReport(GPUVAddr addr, QueryType counter_type
         return std::make_pair<u64, u32>(cur_addr >> Core::DEVICE_PAGEBITS,
                                         static_cast<u32>(cur_addr & Core::DEVICE_PAGEMASK));
     };
-    u8* pointer = impl->device_memory.template GetPointer<u8>(cpu_addr);
-    u8* pointer_timestamp = impl->device_memory.template GetPointer<u8>(cpu_addr + 8);
     bool is_synced = !Settings::IsGPULevelHigh() && is_fence;
     std::function<void()> operation([this, is_synced, streamer, query_base = query, query_location,
-                                     pointer, pointer_timestamp] {
+                                     cpu_addr] {
         if (True(query_base->flags & QueryFlagBits::IsInvalidated)) {
             if (!is_synced) [[likely]] {
                 impl->pending_unregister.push_back(query_location);
@@ -280,12 +278,14 @@ void QueryCacheBase<Traits>::CounterReport(GPUVAddr addr, QueryType counter_type
         query_base->value += streamer->GetAmendValue();
         streamer->SetAccumulationValue(query_base->value);
         if (True(query_base->flags & QueryFlagBits::HasTimestamp)) {
-            u64 timestamp = impl->gpu.GetTicks();
-            std::memcpy(pointer_timestamp, &timestamp, sizeof(timestamp));
-            std::memcpy(pointer, &query_base->value, sizeof(query_base->value));
+            const u64 timestamp = impl->gpu.GetTicks();
+            impl->device_memory.WriteBlockUnsafe(cpu_addr + sizeof(query_base->value), &timestamp,
+                                                 sizeof(timestamp));
+            impl->device_memory.WriteBlockUnsafe(cpu_addr, &query_base->value,
+                                                 sizeof(query_base->value));
         } else {
-            u32 value = static_cast<u32>(query_base->value);
-            std::memcpy(pointer, &value, sizeof(value));
+            const u32 value = static_cast<u32>(query_base->value);
+            impl->device_memory.WriteBlockUnsafe(cpu_addr, &value, sizeof(value));
         }
         if (!is_synced) [[likely]] {
             impl->pending_unregister.push_back(query_location);
@@ -296,12 +296,13 @@ void QueryCacheBase<Traits>::CounterReport(GPUVAddr addr, QueryType counter_type
     } else {
         if (!Settings::IsGPULevelHigh() && counter_type == QueryType::Payload) {
             if (has_timestamp) {
-                u64 timestamp = impl->gpu.GetTicks();
-                u64 value = static_cast<u64>(payload);
-                std::memcpy(pointer_timestamp, &timestamp, sizeof(timestamp));
-                std::memcpy(pointer, &value, sizeof(value));
+                const u64 timestamp = impl->gpu.GetTicks();
+                const u64 value = static_cast<u64>(payload);
+                impl->device_memory.WriteBlockUnsafe(cpu_addr + sizeof(value), &timestamp,
+                                                     sizeof(timestamp));
+                impl->device_memory.WriteBlockUnsafe(cpu_addr, &value, sizeof(value));
             } else {
-                std::memcpy(pointer, &payload, sizeof(payload));
+                impl->device_memory.WriteBlockUnsafe(cpu_addr, &payload, sizeof(payload));
             }
             streamer->Free(new_query_id);
             return;

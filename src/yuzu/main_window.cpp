@@ -6,6 +6,7 @@
 #include "common/fs/user_import.h"
 #include "common/redline.h"
 #include "common/rl_latency.h"
+#include "common/rl_metrics.h"
 #include "common/settings.h"
 #include "common/settings_enums.h"
 #include "frontend_common/settings_generator.h"
@@ -4118,6 +4119,9 @@ void MainWindow::OpenPerGameConfiguration(u64 title_id, const std::string& file_
     const auto v_file = Core::GetGameFileFromPath(QtCommon::vfs, file_name);
 
     Settings::SetConfiguringGlobal(false);
+    SCOPE_EXIT {
+        Settings::SetConfiguringGlobal(true);
+    };
     ConfigurePerGame dialog(this, title_id, file_name, vk_device_records, *QtCommon::system);
     dialog.LoadFromFile(v_file);
 

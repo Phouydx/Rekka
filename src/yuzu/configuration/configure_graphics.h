@@ -80,6 +80,7 @@ private:
                                      Settings::RendererBackend backend) const;
 
     Settings::RendererBackend GetCurrentGraphicsBackend() const;
+    bool UsesGlobalGraphicsBackend() const;
 
     int FindIndex(u32 enumeration, int value) const;
 
@@ -101,13 +102,13 @@ private:
     const Core::System& system;
     const ConfigurationShared::ComboboxTranslationMap& combobox_translations;
 
-    QPushButton* api_restore_global_button;
-    QComboBox* vulkan_device_combobox;
-    QComboBox* api_combobox;
-    QComboBox* vsync_mode_combobox;
-    QPushButton* vsync_restore_global_button;
-    QWidget* vulkan_device_widget;
-    QWidget* api_widget;
-    QComboBox* aspect_ratio_combobox;
-    QComboBox* resolution_combobox;
+    QPushButton* api_restore_global_button{};
+    QComboBox* vulkan_device_combobox{};
+    QComboBox* api_combobox{};
+    QComboBox* vsync_mode_combobox{};
+    QPushButton* vsync_restore_global_button{};
+    QWidget* vulkan_device_widget{};
+    QWidget* api_widget{};
+    QComboBox* aspect_ratio_combobox{};
+    QComboBox* resolution_combobox{};
 };

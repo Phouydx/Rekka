@@ -275,7 +275,7 @@ u64 Swapchain::BeginLowLatencyFrame() {
     try {
         frame_id = latency_state.BeginFrame(
             [this, &skipped_for_recreation](std::uint64_t value) {
-                std::shared_lock latency_lock{latency_swapchain_mutex};
+                std::unique_lock latency_lock{latency_swapchain_mutex};
                 if (!driver_pacing.load() || !swapchain || !vkLatencySleepNV) {
                     skipped_for_recreation = true;
                     return true;
@@ -389,6 +389,7 @@ bool Swapchain::Create(
 bool Swapchain::AcquireNextImage(bool wait_and_pace, double display_refresh_hz) {
     const VkResult result = [&] {
         const RL::XRay::RenderWait xray;
+        std::shared_lock latency_lock{latency_swapchain_mutex};
         return device.GetLogical().AcquireNextImageKHR(
             *swapchain, (std::numeric_limits<u64>::max)(), *present_semaphores[frame_index],
             VK_NULL_HANDLE, &image_index);
@@ -476,7 +477,10 @@ void Swapchain::Present(VkSemaphore render_semaphore, u64 latency_frame_id) {
     const RL::XRay::RenderWait xray; // VSync can block here
     std::scoped_lock lock{scheduler.submit_mutex};
     Mark(VK_LATENCY_MARKER_PRESENT_START_NV, latency_frame_id);
-    const VkResult result = present_queue.Present(present_info);
+    const VkResult result = [&] {
+        std::shared_lock latency_lock{latency_swapchain_mutex};
+        return present_queue.Present(present_info);
+    }();
     Mark(VK_LATENCY_MARKER_PRESENT_END_NV, latency_frame_id);
     switch (result) {
     case VK_SUCCESS:
