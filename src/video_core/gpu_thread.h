@@ -110,7 +110,7 @@ public:
     void StartThread(VideoCore::RendererBase& renderer, Core::Frontend::GraphicsContext& context,
                      Tegra::Control::Scheduler& scheduler);
 
-    /// Drains pending commands, then stops and joins the GPU thread.
+    /// Ends the GPU thread after the command it is working on. Later commands are dropped.
     void StopThread();
 
     /// Push GPU command entries to be processed

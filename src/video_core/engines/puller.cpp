@@ -126,7 +126,8 @@ void Puller::ProcessSemaphoreRelease() {
 void Puller::ProcessSemaphoreAcquire() {
     u32 word = memory_manager.Read<u32>(regs.semaphore_address.SemaphoreAddress());
     const auto value = regs.semaphore_acquire;
-    while (word != value) {
+    // The game is suspended while it is stopped, and cannot write the value then
+    while (word != value && !gpu.IsShuttingDown()) {
         regs.acquire_active = true;
         regs.acquire_value = value;
         rasterizer->ReleaseFences();

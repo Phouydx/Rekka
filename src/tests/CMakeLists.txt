@@ -24,6 +24,7 @@ add_executable(tests
     common/user_import.cpp
     core/core_timing.cpp
     core/internal_network/network.cpp
+    core/stop_restart.cpp
     video_core/effect_chain.cpp
     video_core/effect_library.cpp
     video_core/memory_tracker.cpp

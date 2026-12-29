@@ -31,9 +31,12 @@ void ThreadManager::StopThread() {
     if (!thread.joinable()) {
         return;
     }
-    PushCommand(GPUTickCommand{}, true);
     thread.request_stop();
     thread.join();
+    // Lets go of a thread that waits for space in the queue
+    CommandDataContainer dropped;
+    while (state.queue.TryPop(dropped)) {
+    }
 }
 
 void ThreadManager::StartThread(VideoCore::RendererBase& renderer, Core::Frontend::GraphicsContext& context, Tegra::Control::Scheduler& scheduler) {
@@ -117,6 +120,9 @@ u64 ThreadManager::PushCommand(CommandData&& command_data, bool block) {
     }
 
     std::unique_lock lk(state.write_lock);
+    if (thread.get_stop_token().stop_requested()) {
+        return state.last_fence;
+    }
     const u64 fence{++state.last_fence};
     state.queue.EmplaceWait(std::move(command_data), fence, block);
 

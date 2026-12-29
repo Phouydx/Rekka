@@ -58,6 +58,9 @@ public:
 
     void WaitHost(u32 syncpoint_id, u32 expected_value);
 
+    /// Ends all current and later waits, for when nothing is left that signals the syncpoints.
+    void CancelWaits();
+
     bool IsReadyGuest(u32 syncpoint_id, u32 expected_value) const {
         return syncpoints_guest[syncpoint_id].load(std::memory_order_acquire) >= expected_value;
     }
@@ -87,6 +90,7 @@ private:
     std::array<std::list<RegisteredAction>, NUM_MAX_SYNCPOINTS> host_action_storage;
 
     std::mutex guard;
+    std::atomic_bool waits_cancelled{};
     std::condition_variable wait_guest_cv;
     std::condition_variable wait_host_cv;
 };

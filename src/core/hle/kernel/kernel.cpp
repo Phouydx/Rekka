@@ -196,6 +196,16 @@ struct KernelCore::Impl {
 
         object_name_global_data.reset();
 
+        // The destructors of threads and processes that are left never run, so free at least what
+        // takes a lot of memory. Nothing runs them any more.
+        global_object_list_container->ForEach([](KAutoObject& object) {
+            if (auto* const thread = object.DynamicCast<KThread*>()) {
+                thread->GetHostContext().reset();
+            } else if (auto* const process = object.DynamicCast<KProcess*>()) {
+                process->ReleaseHostMemory();
+            }
+        });
+
         // Ensure that the object list container is finalized and properly shutdown.
         global_object_list_container->Finalize();
         global_object_list_container.reset();
@@ -206,8 +216,33 @@ struct KernelCore::Impl {
 
     void CloseServices() {
         // Ensures all servers gracefully shutdown.
-        std::scoped_lock lk{server_lock};
-        server_managers.clear();
+        std::unique_lock lk{server_lock};
+        auto closing = std::exchange(server_managers, {});
+        const std::size_t num_running = closing.size();
+        // Not with the lock, since a service that ends takes it on the core that the others need
+        lk.unlock();
+        closing.clear();
+        lk.lock();
+
+        // What a service owns is destroyed after its server stopped, and some of that has threads
+        // of its own. Terminating the service before that is done would leave them running.
+        if (!server_changed.wait_for(lk, std::chrono::seconds{5},
+                                     [&] { return num_servers_ended >= num_running; })) {
+            LOG_ERROR(Kernel, "Only {} of {} services ended", num_servers_ended, num_running);
+        }
+        num_server_processes = 0;
+        num_servers_ended = 0;
+    }
+
+    /// Keeps count of a function that runs one server.
+    std::function<void()> TrackServer(std::function<void()>&& func) {
+        ++num_server_processes;
+        return [this, func = std::move(func)] {
+            func();
+            std::scoped_lock lk{server_lock};
+            ++num_servers_ended;
+            server_changed.notify_all();
+        };
     }
 
     void InitializePhysicalCores() {
@@ -789,6 +824,9 @@ struct KernelCore::Impl {
     ankerl::unordered_dense::set<KAutoObject*> registered_in_use_objects;
 
     std::mutex server_lock;
+    std::condition_variable server_changed;
+    std::size_t num_server_processes{}; ///< Each of them runs one server
+    std::size_t num_servers_ended{};
     std::vector<std::unique_ptr<Service::ServerManager>> server_managers;
 
     std::array<std::optional<Kernel::PhysicalCore>, Core::Hardware::NUM_CPU_CORES> cores;
@@ -997,8 +1035,29 @@ void KernelCore::RunServer(std::unique_ptr<Service::ServerManager>&& server_mana
 
         impl->server_managers.emplace_back(std::move(server_manager));
     }
+    impl->server_changed.notify_all();
 
     manager->LoopProcess();
+}
+
+void KernelCore::WaitForServers() {
+    const auto all_started = [&] {
+        return impl->server_managers.size() >= impl->num_server_processes;
+    };
+
+    std::unique_lock lk{impl->server_lock};
+    if (all_started()) {
+        return;
+    }
+
+    // They cannot start while emulation is paused
+    lk.unlock();
+    SuspendEmulation(false);
+    lk.lock();
+    if (!impl->server_changed.wait_for(lk, std::chrono::seconds{5}, all_started)) {
+        LOG_ERROR(Kernel, "Only {} of {} services started", impl->server_managers.size(),
+                  impl->num_server_processes);
+    }
 }
 
 u32 KernelCore::CreateNewObjectID() {
@@ -1063,6 +1122,8 @@ static std::jthread RunHostThreadFunc(KernelCore& kernel, KProcess* process,
 
 std::jthread KernelCore::RunOnHostCoreProcess(std::string&& process_name,
                                               std::function<void()> func) {
+    func = impl->TrackServer(std::move(func));
+
     // Make a new process.
     KProcess* process = KProcess::Create(*this);
     ASSERT(R_SUCCEEDED(
@@ -1092,6 +1153,8 @@ std::jthread KernelCore::RunOnHostCoreThread(std::string&& thread_name,
 void KernelCore::RunOnGuestCoreProcess(std::string&& process_name, std::function<void()> func) {
     constexpr s32 ServiceThreadPriority = 16;
     constexpr s32 ServiceThreadCore = 3;
+
+    func = impl->TrackServer(std::move(func));
 
     // Make a new process.
     KProcess* process = KProcess::Create(*this);

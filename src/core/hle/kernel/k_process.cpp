@@ -179,13 +179,19 @@ void KProcess::Finalize() {
     }
 
     // Clear expensive resources, as the destructor is not called for guest objects.
+    this->ReleaseHostMemory();
+
+    // Perform inherited finalization.
+    KSynchronizationObject::Finalize();
+}
+
+void KProcess::ReleaseHostMemory() {
     for (auto& interface : m_arm_interfaces) {
         interface.reset();
     }
     m_exclusive_monitor.reset();
-
-    // Perform inherited finalization.
-    KSynchronizationObject::Finalize();
+    // This one reserves 4 GiB for a 39 bit address space
+    m_page_table.GetImpl() = Common::PageTable{};
 }
 
 Result KProcess::Initialize(const Svc::CreateProcessParameter& params, KResourceLimit* res_limit,

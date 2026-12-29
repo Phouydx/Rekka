@@ -46,7 +46,7 @@ struct GPU::Impl {
           gpu_thread{system_, is_async_}, scheduler{std::make_unique<Control::Scheduler>(gpu)} {}
 
     ~Impl() {
-        gpu_thread.StopThread();
+        StopThread();
         renderer.reset();
     }
 
@@ -129,7 +129,9 @@ struct GPU::Impl {
 
     void WaitForSyncOperation(const u64 fence) {
         std::unique_lock lck{sync_request_mutex};
-        sync_request_cv.wait(lck, [this, fence] { return CurrentSyncRequestFence() >= fence; });
+        sync_request_cv.wait(lck, [this, fence] {
+            return thread_stopped || CurrentSyncRequestFence() >= fence;
+        });
     }
 
     /// Tick pending requests within the GPU.
@@ -237,6 +239,16 @@ struct GPU::Impl {
         std::unique_lock lk{sync_mutex};
         shutting_down.store(true, std::memory_order::relaxed);
         sync_cv.notify_all();
+    }
+
+    void StopThread() {
+        // Nothing signals these any more once the game and the GPU thread have stopped
+        host1x.GetSyncpointManager().CancelWaits();
+        gpu_thread.StopThread();
+        // Only now: a request refers to variables of the thread that waits for it
+        std::scoped_lock lk{sync_request_mutex};
+        thread_stopped = true;
+        sync_request_cv.notify_all();
     }
 
     /// Obtain the CPU Context
@@ -369,6 +381,7 @@ struct GPU::Impl {
     u64 last_sync_fence{};
     std::mutex sync_request_mutex;
     std::condition_variable sync_request_cv;
+    bool thread_stopped{}; ///< Protected by sync_request_mutex
 
     const bool is_async;
 
@@ -524,6 +537,14 @@ void GPU::Start() {
 
 void GPU::NotifyShutdown() {
     impl->NotifyShutdown();
+}
+
+bool GPU::IsShuttingDown() const {
+    return impl->shutting_down.load(std::memory_order::relaxed);
+}
+
+void GPU::StopThread() {
+    impl->StopThread();
 }
 
 void GPU::ObtainContext() {

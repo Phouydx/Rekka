@@ -43,8 +43,9 @@ public:
     {}
 
     VirtualBuffer& operator=(VirtualBuffer&& other) noexcept {
-        alloc_size = std::exchange(other.alloc_size, 0);
-        base_ptr = std::exchange(other.base_ptr, nullptr);
+        // The other one frees what was in this one
+        std::swap(alloc_size, other.alloc_size);
+        std::swap(base_ptr, other.base_ptr);
         return *this;
     }
 

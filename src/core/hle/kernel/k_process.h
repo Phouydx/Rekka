@@ -539,6 +539,9 @@ public:
 
     void Finalize() override;
 
+    /// Frees the memory of the emulator that this process uses. It cannot run any more after this.
+    void ReleaseHostMemory();
+
     u64 GetIdImpl() const {
         return this->GetProcessId();
     }

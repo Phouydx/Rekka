@@ -228,6 +228,12 @@ public:
     /// Performs any additional necessary steps to shutdown GPU emulation.
     void NotifyShutdown();
 
+    /// Returns true once emulation is about to stop.
+    [[nodiscard]] bool IsShuttingDown() const;
+
+    /// Ends the GPU thread and everything that waits for it. Commands not started yet are dropped.
+    void StopThread();
+
     /// Obtain the CPU Context
     void ObtainContext();
 

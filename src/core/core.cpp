@@ -256,7 +256,10 @@ struct System::Impl {
     void UnstallApplication() {
         if (!IsPaused()) {
             core_timing.SyncPause(false);
-            kernel.SuspendEmulation(false);
+            // Not while the game is stopped, as nothing may run it again then
+            if (is_powered_on) {
+                kernel.SuspendEmulation(false);
+            }
         }
     }
 
@@ -395,6 +398,12 @@ struct System::Impl {
         Common::Pgo::Flush();
         SetShuttingDown(true);
 
+        // Stopping while the shaders load gets here right after the CPU cores start
+        if (is_powered_on) {
+            core_timing.SyncPause(false);
+            kernel.WaitForServers();
+        }
+
         // Reset per-game flags
         Settings::values.use_squashed_iterated_blend = false;
 
@@ -410,6 +419,11 @@ struct System::Impl {
         core_timing.SyncPause(false);
         Network::CancelPendingSocketOperations();
         kernel.SuspendEmulation(true);
+        // The GPU thread reads the memory of the game, which closing the services unmaps, and it
+        // looks itself up through this class, which no longer works while gpu_core is destroyed.
+        if (gpu_core != nullptr) {
+            gpu_core->StopThread();
+        }
         kernel.CloseServices();
         kernel.ShutdownCores();
         // Before the services: the cheat tick still runs on the timing thread here, and reads the

@@ -195,6 +195,9 @@ public:
     // Runs the given server manager until shutdown.
     void RunServer(std::unique_ptr<Service::ServerManager>&& server_manager);
 
+    /// Waits until all services are running. They cannot be closed while they still start.
+    void WaitForServers();
+
     /// Gets the current host_thread/guest_thread pointer.
     KThread* GetCurrentEmuThread() const;
 

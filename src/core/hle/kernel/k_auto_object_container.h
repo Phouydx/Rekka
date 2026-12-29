@@ -30,6 +30,14 @@ public:
     void Unregister(KAutoObjectWithList* obj);
     size_t GetOwnedCount(KProcess* owner);
 
+    template <typename Func>
+    void ForEach(Func&& func) {
+        KScopedSpinLock lk(m_lock);
+        for (auto& object : m_object_list) {
+            func(object);
+        }
+    }
+
 private:
     KSpinLock m_lock;
     ListType m_object_list;
