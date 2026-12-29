@@ -44,6 +44,12 @@ create_target_directory_groups(tests)
 target_link_libraries(tests PRIVATE common core frontend_common input_common video_core)
 target_link_libraries(tests PRIVATE ${PLATFORM_LIBRARIES} Catch2::Catch2WithMain Threads::Threads)
 
+if (MSVC)
+    # The one of the program, which sets how paths are turned into text
+    target_sources(tests PRIVATE tests.rc)
+    target_link_options(tests PRIVATE /MANIFEST:NO)
+endif()
+
 add_test(NAME tests COMMAND tests)
 
 # needed for vma

@@ -53,6 +53,28 @@ u64 ClearDir(DataDir dir, const std::string &user_id)
     return result;
 }
 
+bool ReplaceDir(const fs::path &new_dir, const fs::path &dir)
+{
+    auto old_dir = dir;
+    old_dir += ".old";
+    std::error_code ec;
+    fs::remove_all(old_dir, ec);
+    if (fs::exists(dir, ec)) {
+        fs::rename(dir, old_dir, ec);
+        if (ec) {
+            return false;
+        }
+    }
+    fs::rename(new_dir, dir, ec);
+    if (ec) {
+        std::error_code ignored;
+        fs::rename(old_dir, dir, ignored);
+        return false;
+    }
+    fs::remove_all(old_dir, ec);
+    return true;
+}
+
 std::string ReadableBytesSize(u64 size) noexcept {
     std::array<std::string_view, 6> const units{"B", "KB", "MB", "GB", "TB", "PB"};
     u64 const base = 1000;

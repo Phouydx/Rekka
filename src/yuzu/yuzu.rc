@@ -19,7 +19,8 @@ IDI_ICON1               ICON                    "../../dist/eden.ico"
 // RT_MANIFEST
 //
 
-0                       RT_MANIFEST             "../../dist/yuzu.manifest"
+// Windows only looks at number 1
+1                       RT_MANIFEST             "../../dist/yuzu.manifest"
 
 /////////////////////////////////////////////////////////////////////////////
 //

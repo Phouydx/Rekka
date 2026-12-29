@@ -275,6 +275,11 @@ file(GLOB COMPAT_LIST
 file(GLOB_RECURSE ICONS ${PROJECT_SOURCE_DIR}/dist/icons/*)
 file(GLOB_RECURSE THEMES ${PROJECT_SOURCE_DIR}/dist/qt_themes/*)
 
+if (MSVC)
+    # yuzu.rc brings its own; Windows would use the one of the linker instead
+    target_link_options(yuzu PRIVATE /MANIFEST:NO)
+endif()
+
 if (ENABLE_UPDATE_CHECKER)
     target_compile_definitions(yuzu PUBLIC ENABLE_UPDATE_CHECKER)
 endif()

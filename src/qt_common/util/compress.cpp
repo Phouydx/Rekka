@@ -4,6 +4,7 @@
 #include "compress.h"
 #include "quazipfileinfo.h"
 
+#include <algorithm>
 #include <QDirIterator>
 #include <quazipfile.h>
 
@@ -30,6 +31,7 @@ bool compressDir(QString fileCompressed, QString dir, const Options& options,
     while (iter.hasNext()) {
         total += iter.nextFileInfo().size();
     }
+    total = (std::max)(total, std::size_t{1}); // callers divide by it
 
     std::size_t progress = 0;
     callback(total, progress);
@@ -199,6 +201,7 @@ QStringList extractDir(QuaZip& zip, const QString& dir, QtCommon::QtProgressCall
     for (const QuaZipFileInfo64& info : zip.getFileInfoList64()) {
         total += info.uncompressedSize;
     }
+    total = (std::max)(total, std::size_t{1});
 
     std::size_t progress = 0;
     callback(total, progress);

@@ -25,10 +25,10 @@ SPDX-License-Identifier: GPL-2.0-or-later
           xmlns="http://schemas.microsoft.com/SMI/2017/WindowsSettings">
         true
       </gdiScaling>
-      <ws2:longPathAware
-          xmlns:ws3="http://schemas.microsoft.com/SMI/2016/WindowsSettings">
-        true
-      </ws2:longPathAware>
+      <longPathAware xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">true</longPathAware>
+      <!-- Windows 10, version 1903 or later. Without it, a path with letters outside of the
+           language of Windows cannot be turned into text. -->
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
     </asmv3:windowsSettings>
   </asmv3:application>
   <compatibility

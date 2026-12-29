@@ -40,9 +40,26 @@ std::vector<std::filesystem::path> GetModFolder(const std::string& root) {
     return paths;
 }
 
-ModInstallResult InstallMod(const std::filesystem::path& path, const u64 program_id, const bool copy) {
+std::string ModFolderName(std::string name) {
+    std::ranges::replace_if(
+        name,
+        [](char c) {
+            return static_cast<unsigned char>(c) < 0x20 ||
+                   std::string_view{"<>:\"/\\|?*"}.find(c) != std::string_view::npos;
+        },
+        '_');
+    // Windows drops these at the end
+    name.erase(name.find_last_not_of(". ") + 1);
+    return name;
+}
+
+ModInstallResult InstallMod(const std::filesystem::path& path, const u64 program_id,
+                            const bool copy, const std::string& name) {
     const auto program_id_string = fmt::format("{:016X}", program_id);
-    const auto mod_name = path.filename();
+    const auto folder_name = ModFolderName(name);
+    const auto mod_name = folder_name.empty()
+                              ? path.filename()
+                              : std::filesystem::path{Common::FS::ToU8String(folder_name)};
     const auto mod_dir =
         DataManager::GetDataDir(DataManager::DataDir::Mods) / program_id_string / mod_name;
 

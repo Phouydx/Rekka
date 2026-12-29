@@ -342,8 +342,20 @@ void FixProfiles() {
     QtCommon::Game::OpenSaveFolder();
 }
 
+/// A running game writes to the same folders.
+static bool IsGameRunning() {
+    if (!system->IsPoweredOn())
+        return false;
+    QtCommon::Frontend::Warning(tr("A Game Is Running"),
+                                tr("Stop the game before you change its data."));
+    return true;
+}
+
 void ClearDataDir(FrontendCommon::DataManager::DataDir dir, const std::string& user_id) {
     using namespace QtCommon::Frontend;
+    if (IsGameRunning())
+        return;
+
     auto result = Warning(tr("Really clear data?"), tr("Important data may be lost!"), Yes | No);
 
     if (result != Yes)
@@ -420,9 +432,13 @@ void ExportDataDir(FrontendCommon::DataManager::DataDir data_dir, const std::str
 
 void ImportDataDir(FrontendCommon::DataManager::DataDir data_dir, const std::string& user_id,
                    std::function<void()> callback) {
-    const std::string dir = FrontendCommon::DataManager::GetDataDirString(data_dir, user_id);
-
     using namespace QtCommon::Frontend;
+    if (IsGameRunning())
+        return;
+
+    const auto dir = FrontendCommon::DataManager::GetDataDir(data_dir, user_id);
+    auto new_dir = dir;
+    new_dir += ".importing";
 
     const QString zip_dump_location =
         GetOpenFileName(tr("Select Import Location"), {}, tr("Zipped Archives (*.zip)"));
@@ -445,53 +461,51 @@ void ImportDataDir(FrontendCommon::DataManager::DataDir data_dir, const std::str
     progress->setTitle(tr("Importing"));
     progress->show();
 
-    // to prevent GUI mangling we have to run this in a thread as well
-    QFuture<bool> delete_future = QtConcurrent::run([=]() {
-        FrontendCommon::DataManager::ClearDir(data_dir, user_id);
+    auto progress_callback = [=](size_t total_size, size_t processed_size) {
+        QMetaObject::invokeMethod(
+            progress, "setValue", Qt::DirectConnection,
+            Q_ARG(int, static_cast<int>((processed_size * 100) / total_size)));
         return !progress->wasCanceled();
+    };
+
+    QFuture<bool> future = QtConcurrent::run([=]() {
+        // The old data stays until everything has been unpacked
+        std::error_code ec;
+        std::filesystem::remove_all(new_dir, ec);
+        const bool ok =
+            !QtCommon::Compress::extractDir(
+                 zip_dump_location,
+                 QString::fromStdString(Common::FS::PathToUTF8String(new_dir)),
+                 progress_callback)
+                 .empty() &&
+            FrontendCommon::DataManager::ReplaceDir(new_dir, dir);
+        std::filesystem::remove_all(new_dir, ec);
+        return ok;
     });
 
-    QFutureWatcher<bool>* delete_watcher = new QFutureWatcher<bool>(rootObject);
-    delete_watcher->setFuture(delete_future);
+    QFutureWatcher<bool>* watcher = new QFutureWatcher<bool>(rootObject);
 
-    QObject::connect(delete_watcher, &QFutureWatcher<bool>::finished, rootObject, [=]() {
-        auto progress_callback = [=](size_t total_size, size_t processed_size) {
-            QMetaObject::invokeMethod(
-                progress, "setValue", Qt::DirectConnection,
-                Q_ARG(int, static_cast<int>((processed_size * 100) / total_size)));
-            return !progress->wasCanceled();
-        };
+    QObject::connect(watcher, &QFutureWatcher<bool>::finished, rootObject, [=]() {
+        progress->close();
 
-        QFuture<bool> future = QtConcurrent::run([=]() {
-            return !QtCommon::Compress::extractDir(zip_dump_location, QString::fromStdString(dir),
-                                                   progress_callback)
-                        .empty();
-        });
+        // this sucks
+        if (watcher->result()) {
+            Information(tr("Imported Successfully"), tr("Data was imported successfully."));
+        } else if (progress->wasCanceled()) {
+            Information(tr("Import Cancelled"), tr("Import was cancelled by the user."));
+        } else {
+            Critical(tr("Import Failed"),
+                     tr("Your old data was kept. The file may be damaged, or a file that has to "
+                        "be replaced is in use. Restart Rekka and try again."));
+        }
 
-        QFutureWatcher<bool>* watcher = new QFutureWatcher<bool>(rootObject);
-
-        QObject::connect(watcher, &QFutureWatcher<bool>::finished, rootObject, [=]() {
-            progress->close();
-
-            // this sucks
-            if (watcher->result()) {
-                Information(tr("Imported Successfully"), tr("Data was imported successfully."));
-            } else if (progress->wasCanceled()) {
-                Information(tr("Import Cancelled"), tr("Import was cancelled by the user."));
-            } else {
-                Critical(tr("Import Failed"),
-                         tr("Ensure you have read permissions on the targeted directory and try "
-                            "again."));
-            }
-
-            progress->deleteLater();
-            watcher->deleteLater();
-            if (callback)
-                callback();
-        });
-
-        watcher->setFuture(future);
+        progress->deleteLater();
+        watcher->deleteLater();
+        if (callback)
+            callback();
     });
+
+    watcher->setFuture(future);
 }
 
 // TODO(crueter): Port InstallFirmware et al. from QML Branch

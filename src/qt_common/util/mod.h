@@ -7,7 +7,8 @@
 
 namespace QtCommon::Mod {
 
-QStringList GetModFolders(const QString& root, const QString& fallbackName);
+/// Sets name when there is one mod, to what it should be called.
+QStringList GetModFolders(const QString& root, const QString& fallbackName, QString& name);
 
 const QString ExtractMod(const QString& path);
 

@@ -8,7 +8,7 @@
 #include "qt_common/abstract/frontend.h"
 
 namespace QtCommon::Mod {
-QStringList GetModFolders(const QString& root, const QString& fallbackName) {
+QStringList GetModFolders(const QString& root, const QString& fallbackName, QString& name) {
     namespace fs = std::filesystem;
 
     const auto std_root = root.toStdString();
@@ -40,8 +40,10 @@ QStringList GetModFolders(const QString& root, const QString& fallbackName) {
         else
             default_name = root.split(QLatin1Char('/')).last();
 
-        QString name = QtCommon::Frontend::GetTextInput(
-            tr("Mod Name"), tr("What should this mod be called?"), default_name);
+        name = QString::fromStdString(FrontendCommon::ModFolderName(
+            QtCommon::Frontend::GetTextInput(tr("Mod Name"), tr("What should this mod be called?"),
+                                             default_name)
+                .toStdString()));
 
         if (name.isEmpty())
             return {};
@@ -99,14 +101,6 @@ QStringList GetModFolders(const QString& root, const QString& fallbackName) {
                 fs::copy(entry.path(), target,
                          fs::copy_options::recursive | fs::copy_options::overwrite_existing);
             }
-        } else {
-            // Rename the existing mod folder.
-            const auto new_path = std_path.parent_path() / name.toStdString();
-            if (new_path != std_path) {
-                fs::remove_all(new_path);
-                fs::rename(std_path, new_path);
-            }
-            std_path = new_path;
         }
 
         return {QString::fromStdString(std_path.string())};
