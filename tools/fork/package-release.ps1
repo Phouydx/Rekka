@@ -23,7 +23,6 @@ $src = (Get-Location).Path
 if (-not (Test-Path "$src\src\yuzu")) { throw 'Run this from the repository root.' }
 
 $launch = "$src\bin-launcher\Rekka.exe"
-if (-not (Test-Path $launch)) { $launch = "$src\bin-launcher\eden.exe" }
 foreach ($f in @($launch, $ProfData, "$src\LICENSE.txt")) {
     if (-not (Test-Path $f)) { throw "missing: $f" }
 }

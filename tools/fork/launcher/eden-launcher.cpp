@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// eden.exe — single-file CPU-dispatching launcher for Rekka, an Eden fork.
+// Rekka.exe — single-file CPU-dispatching launcher for Rekka, an Eden fork.
 //
 // Both core binaries (Zen 4/5 and x86-64-v3) are embedded inside this executable as
 // deflate-compressed resources. On launch the launcher:
@@ -10,6 +10,10 @@
 //   4. inflates that core into a cache folder (only the one needed, only when missing or
 //      outdated), and
 //   5. starts it with the original command line, propagating the exit code.
+//
+// Shortcuts made by Eden-RL v1.0.0 and the first Rekka builds start an unpacked core directly. The
+// launcher replaces those old cores with links to itself (RetireOldCores), and a launcher started
+// under such a name only passes the call on (ForwardOldShortcut).
 //
 // Build with tools\fork\build-launcher.ps1 — the payloads are compressed and embedded by
 // that script. The launcher itself must be built without any -march flags: it has to run
@@ -122,12 +126,23 @@ CpuFeatures DetectCpu() {
     return out;
 }
 
-std::wstring SelfDir() {
+std::wstring SelfPath() {
     wchar_t path[MAX_PATH]{};
     GetModuleFileNameW(nullptr, path, MAX_PATH);
-    std::wstring s(path);
-    const size_t slash = s.find_last_of(L'\\');
-    return slash == std::wstring::npos ? std::wstring(L".") : s.substr(0, slash);
+    return path;
+}
+
+std::wstring ParentDir(const std::wstring& path) {
+    const size_t slash = path.find_last_of(L'\\');
+    return slash == std::wstring::npos ? std::wstring(L".") : path.substr(0, slash);
+}
+
+std::wstring FileName(const std::wstring& path) {
+    return path.substr(path.find_last_of(L'\\') + 1);
+}
+
+std::wstring SelfDir() {
+    return ParentDir(SelfPath());
 }
 
 // Parses [Core] cpu_core_selection out of one qt-config.ini.
@@ -162,6 +177,11 @@ bool IsDirectory(const std::wstring& path) {
     return attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0;
 }
 
+bool IsFile(const std::wstring& path) {
+    const DWORD attrs = GetFileAttributesW(path.c_str());
+    return attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY) == 0;
+}
+
 // Must pick the same data folder as the core does (Reinitialize in src/common/fs/path_util.cpp):
 // "user" inside the cache folder, then "user" next to this exe, then %APPDATA%\eden.
 std::wstring UserDir(const std::wstring& dir, const std::wstring& cache_dir) {
@@ -187,7 +207,12 @@ int ReadForcedMode(const std::wstring& dir, const std::wstring& cache_dir) {
 }
 
 [[noreturn, maybe_unused]] void Fatal(const wchar_t* msg) {
+#ifdef REKKA_LAUNCHER_NO_DIALOG // for unattended tests
+    fwprintf(stderr, L"%ls\n", msg);
+    fflush(stderr);
+#else
     MessageBoxW(nullptr, msg, L"Rekka", MB_ICONERROR | MB_OK);
+#endif
     ExitProcess(1);
 }
 
@@ -363,6 +388,16 @@ bool SameFileOnDisk(const std::wstring& a, const std::wstring& b) {
     return same;
 }
 
+// Same size and write time, which CopyFileW keeps.
+bool SameCopy(const std::wstring& a, const std::wstring& b) {
+    WIN32_FILE_ATTRIBUTE_DATA ia{};
+    WIN32_FILE_ATTRIBUTE_DATA ib{};
+    return GetFileAttributesExW(a.c_str(), GetFileExInfoStandard, &ia) &&
+           GetFileAttributesExW(b.c_str(), GetFileExInfoStandard, &ib) &&
+           ia.nFileSizeHigh == ib.nFileSizeHigh && ia.nFileSizeLow == ib.nFileSizeLow &&
+           CompareFileTime(&ia.ftLastWriteTime, &ib.ftLastWriteTime) == 0;
+}
+
 void SyncCompanionFiles(const std::wstring& src_dir, const std::wstring& dst_dir) {
     if (_wcsicmp(src_dir.c_str(), dst_dir.c_str()) == 0) {
         return;
@@ -409,19 +444,146 @@ void SyncCompanionFiles(const std::wstring& src_dir, const std::wstring& dst_dir
             }
         }
 
-        WIN32_FILE_ATTRIBUTE_DATA si{};
-        WIN32_FILE_ATTRIBUTE_DATA di{};
-        const bool same_copy = GetFileAttributesExW(src.c_str(), GetFileExInfoStandard, &si) &&
-                               GetFileAttributesExW(dst.c_str(), GetFileExInfoStandard, &di) &&
-                               si.nFileSizeHigh == di.nFileSizeHigh &&
-                               si.nFileSizeLow == di.nFileSizeLow &&
-                               si.ftLastWriteTime.dwHighDateTime == di.ftLastWriteTime.dwHighDateTime &&
-                               si.ftLastWriteTime.dwLowDateTime == di.ftLastWriteTime.dwLowDateTime;
-        if (!same_copy) {
+        if (!SameCopy(src, dst)) {
             CopyFileW(src.c_str(), dst.c_str(), FALSE);
         }
     } while (FindNextFileW(find, &fd));
     FindClose(find);
+}
+
+// ---------------------------------------------------------------------------
+// Game shortcuts made by older versions
+// ---------------------------------------------------------------------------
+
+// Holds the full path of the launcher, as UTF-16, next to the links that replace old cores.
+constexpr const wchar_t* LAUNCHER_NOTE = L"\\rekka-launcher.path";
+// Set while a call is passed on, so that a launcher that itself has an old name can't loop.
+constexpr const wchar_t* FORWARDED = L"REKKA_FORWARDED";
+
+// eden-zen4.exe, eden-v3.exe, and eden-zen4.exe.<pid>.exe, which older launchers wrote when the
+// core was in use.
+bool IsOldCoreName(const std::wstring& name) {
+    for (const wchar_t* core : {L"eden-zen4.exe", L"eden-v3.exe"}) {
+        const size_t len = wcslen(core);
+        if (_wcsnicmp(name.c_str(), core, len) != 0) {
+            continue;
+        }
+        if (name.size() == len || (name.size() > len + 4 && name[len] == L'.' &&
+                                   _wcsicmp(name.c_str() + name.size() - 4, L".exe") == 0)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::wstring ReadLauncherNote(const std::wstring& cache_dir) {
+    wchar_t path[MAX_PATH]{};
+    if (FILE* f = _wfopen((cache_dir + LAUNCHER_NOTE).c_str(), L"rb")) {
+        const size_t n = fread(path, sizeof(wchar_t), MAX_PATH - 1, f);
+        fclose(f);
+        path[n] = L'\0';
+    }
+    return path;
+}
+
+// Our own arguments, without the program name.
+std::wstring Arguments() {
+    const wchar_t* args = GetCommandLineW();
+    if (args[0] == L'"') {
+        args = wcschr(args + 1, L'"');
+        return args ? args + 1 : L"";
+    }
+    args = wcschr(args, L' ');
+    return args ? args : L"";
+}
+
+// If an old shortcut started us in place of an old core, starts the real launcher with the same
+// arguments and exits. Must run before CacheDir: we are inside the cache folder then.
+void ForwardOldShortcut() {
+    const std::wstring self = SelfPath();
+    if (!IsOldCoreName(FileName(self)) || GetEnvironmentVariableW(FORWARDED, nullptr, 0) != 0) {
+        return;
+    }
+    const std::wstring dir = ParentDir(self);
+    const std::wstring note = ReadLauncherNote(dir);
+    // The install folder may have been copied elsewhere, so look next to the cache folder first.
+    std::wstring launcher =
+        ParentDir(dir) + L"\\" + (note.empty() ? std::wstring(L"Rekka.exe") : FileName(note));
+    if (!IsFile(launcher)) {
+        if (note.empty()) {
+            return; // not one of our links: somebody gave the launcher an old name
+        }
+        launcher = note;
+    }
+    if (!IsFile(launcher)) {
+        Fatal(L"This shortcut was made by an older version, and Rekka.exe is no longer where it "
+              L"was.\nStart Rekka.exe from its new folder and create the shortcut again.");
+    }
+    std::wstring cmdline = L"\"" + launcher + L"\"" + Arguments();
+    SetEnvironmentVariableW(FORWARDED, L"1");
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(launcher.c_str(), &cmdline[0], nullptr, nullptr, TRUE, 0, nullptr, nullptr,
+                        &si, &pi)) {
+        Fatal(L"Failed to start Rekka.");
+    }
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    ExitProcess(0);
+}
+
+// Replaces cores unpacked by older versions with links to this launcher. A core that is still
+// running can't be replaced; it is left alone until the next start.
+void RetireOldCores(const std::wstring& cache_dir, const std::wstring& self) {
+    std::wstring names[16];
+    size_t count = 0;
+    WIN32_FIND_DATAW fd{};
+    HANDLE find = FindFirstFileW((cache_dir + L"\\eden-*").c_str(), &fd);
+    if (find == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    do {
+        if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 && IsOldCoreName(fd.cFileName)) {
+            names[count++] = fd.cFileName;
+        }
+    } while (count < 16 && FindNextFileW(find, &fd));
+    FindClose(find);
+
+    // The note comes first: a link without it could not find its way back.
+    if (count == 0 ||
+        (ReadLauncherNote(cache_dir) != self &&
+         !WriteFileBytes(cache_dir + LAUNCHER_NOTE,
+                         reinterpret_cast<const unsigned char*>(self.c_str()),
+                         self.size() * sizeof(wchar_t)))) {
+        return;
+    }
+    for (size_t i = 0; i < count; ++i) {
+        const std::wstring old = cache_dir + L"\\" + names[i];
+        if (!SameFileOnDisk(self, old) && !SameCopy(self, old)) {
+            const std::wstring tmp = old + L".new." + std::to_wstring(GetCurrentProcessId());
+            if ((!CreateHardLinkW(tmp.c_str(), self.c_str(), nullptr) &&
+                 !CopyFileW(self.c_str(), tmp.c_str(), FALSE)) ||
+                !MoveFileExW(tmp.c_str(), old.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+                DeleteFileW(tmp.c_str());
+                continue;
+            }
+        }
+        DeleteFileW((old + L".stamp").c_str());
+        DeleteFileW((old + L".stamp-v2").c_str());
+    }
+}
+
+// All places where an older version may have unpacked its core for this install.
+void RetireAllOldCores(const std::wstring& dir, const std::wstring& cache_dir,
+                       const std::wstring& self) {
+    RetireOldCores(dir + L"\\.eden-rl-bin", self);
+    RetireOldCores(dir + L"\\.rekka-bin", self);
+    if (_wcsicmp(ParentDir(cache_dir).c_str(), dir.c_str()) != 0) {
+        // The install folder is read-only; v1.0.0 used another folder in %LOCALAPPDATA% then.
+        RetireOldCores(cache_dir, self);
+        RetireOldCores(ParentDir(cache_dir) + L"\\eden-rl\\bin", self);
+    }
 }
 
 } // namespace
@@ -438,6 +600,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     (void)&ZEN4_PAYLOAD; (void)&V3_PAYLOAD; (void)&EnsureExtracted; (void)&CacheDir;
+    (void)&ForwardOldShortcut; (void)&RetireAllOldCores;
     const CpuFeatures cpu = DetectCpu();
     printf("avx2-path: %s\nzen4-path: %s\nforced-mode: %d\n", cpu.avx2 ? "yes" : "no",
            cpu.zen4 ? "yes" : "no", ReadForcedMode(SelfDir(), CacheDir(SelfDir())));
@@ -447,6 +610,9 @@ int main(int argc, char** argv) {
 
 #ifndef TEST_MAIN
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+    ForwardOldShortcut();
+    SetEnvironmentVariableW(FORWARDED, nullptr); // the core must not hand it to programs it starts
+
     const std::wstring dir = SelfDir();
     const CpuFeatures cpu = DetectCpu();
     const std::wstring cache = CacheDir(dir);
@@ -479,26 +645,12 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     SyncCompanionFiles(dir, cache);
 
     // Pass our command line through, swapping the executable name for the core binary.
-    std::wstring cmdline = L"\"" + exe + L"\"";
-    const wchar_t* args = GetCommandLineW();
-    if (args) {
-        if (args[0] == L'"') {
-            const wchar_t* end = wcschr(args + 1, L'"');
-            args = end ? end + 1 : nullptr;
-        } else {
-            const wchar_t* end = wcschr(args, L' ');
-            args = end;
-        }
-        if (args) {
-            cmdline += args;
-        }
-    }
+    std::wstring cmdline = L"\"" + exe + L"\"" + Arguments();
 
+    const std::wstring self = SelfPath();
+    RetireAllOldCores(dir, cache, self);
     // Tells the core which program to point game shortcuts at (GetEdenCommand).
-    wchar_t self[MAX_PATH]{};
-    if (GetModuleFileNameW(nullptr, self, MAX_PATH) < MAX_PATH) {
-        SetEnvironmentVariableW(L"REKKA_LAUNCHER", self);
-    }
+    SetEnvironmentVariableW(L"REKKA_LAUNCHER", self.c_str());
 
     STARTUPINFOW si{};
     si.cb = sizeof(si);
