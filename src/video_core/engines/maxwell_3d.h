@@ -3159,7 +3159,7 @@ public:
     DrawManager draw_manager;
 
     GPUVAddr GetMacroAddress(size_t index) const {
-        return macro_addresses[index];
+        return index < macro_addresses.size() ? macro_addresses[index] : 0;
     }
 
     void RefreshParameters() {

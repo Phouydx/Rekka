@@ -74,10 +74,15 @@ bool IsTopologySafe(Maxwell3D::Regs::PrimitiveTopology topology) {
     }
 }
 
+/// Returns a parameter of a macro, or zero when the game sent fewer than the macro has.
+u32 Param(std::span<const u32> parameters, size_t index) {
+    return index < parameters.size() ? parameters[index] : 0;
+}
+
 } // Anonymous namespace
 
 void HLE_DrawArraysIndirect::Execute(Engines::Maxwell3D& maxwell3d, std::span<const u32> parameters, [[maybe_unused]] u32 method) {
-    auto topology = static_cast<Maxwell3D::Regs::PrimitiveTopology>(parameters[0]);
+    auto topology = static_cast<Maxwell3D::Regs::PrimitiveTopology>(Param(parameters, 0));
     if (!maxwell3d.AnyParametersDirty() || !IsTopologySafe(topology)) {
         Fallback(maxwell3d, parameters);
         return;
@@ -113,15 +118,15 @@ void HLE_DrawArraysIndirect::Fallback(Engines::Maxwell3D& maxwell3d, std::span<c
         }
     };
     maxwell3d.RefreshParameters();
-    const u32 instance_count = (maxwell3d.GetRegisterValue(0xD1B) & parameters[2]);
-    auto topology = Maxwell3D::Regs::PrimitiveTopology(parameters[0]);
-    const u32 vertex_first = parameters[3];
-    const u32 vertex_count = parameters[1];
+    const u32 instance_count = (maxwell3d.GetRegisterValue(0xD1B) & Param(parameters, 2));
+    auto topology = Maxwell3D::Regs::PrimitiveTopology(Param(parameters, 0));
+    const u32 vertex_first = Param(parameters, 3);
+    const u32 vertex_count = Param(parameters, 1);
     if (!IsTopologySafe(topology) && size_t(maxwell3d.GetMaxCurrentVertices()) < size_t(vertex_first) + size_t(vertex_count)) {
         ASSERT(false && "Faulty draw!");
         return;
     }
-    const u32 base_instance = parameters[4];
+    const u32 base_instance = Param(parameters, 4);
     if (extended) {
         maxwell3d.regs.global_base_instance_index = base_instance;
         maxwell3d.engine_state = Maxwell3D::EngineHint::OnHLEMacro;
@@ -136,15 +141,15 @@ void HLE_DrawArraysIndirect::Fallback(Engines::Maxwell3D& maxwell3d, std::span<c
 }
 
 void HLE_DrawIndexedIndirect::Execute(Engines::Maxwell3D& maxwell3d, std::span<const u32> parameters, [[maybe_unused]] u32 method) {
-    auto topology = static_cast<Maxwell3D::Regs::PrimitiveTopology>(parameters[0]);
+    auto topology = static_cast<Maxwell3D::Regs::PrimitiveTopology>(Param(parameters, 0));
     if (!maxwell3d.AnyParametersDirty() || !IsTopologySafe(topology)) {
         Fallback(maxwell3d, parameters);
         return;
     }
 
     const u32 estimate = u32(maxwell3d.EstimateIndexBufferSize());
-    const u32 element_base = parameters[4];
-    const u32 base_instance = parameters[5];
+    const u32 element_base = Param(parameters, 4);
+    const u32 base_instance = Param(parameters, 5);
     maxwell3d.regs.vertex_id_base = element_base;
     maxwell3d.regs.global_base_vertex_index = element_base;
     maxwell3d.regs.global_base_instance_index = base_instance;
@@ -175,9 +180,9 @@ void HLE_DrawIndexedIndirect::Execute(Engines::Maxwell3D& maxwell3d, std::span<c
 }
 void HLE_DrawIndexedIndirect::Fallback(Engines::Maxwell3D& maxwell3d, std::span<const u32> parameters) {
     maxwell3d.RefreshParameters();
-    const u32 instance_count = (maxwell3d.GetRegisterValue(0xD1B) & parameters[2]);
-    const u32 element_base = parameters[4];
-    const u32 base_instance = parameters[5];
+    const u32 instance_count = (maxwell3d.GetRegisterValue(0xD1B) & Param(parameters, 2));
+    const u32 element_base = Param(parameters, 4);
+    const u32 base_instance = Param(parameters, 5);
     maxwell3d.regs.vertex_id_base = element_base;
     maxwell3d.regs.global_base_vertex_index = element_base;
     maxwell3d.regs.global_base_instance_index = base_instance;
@@ -187,7 +192,7 @@ void HLE_DrawIndexedIndirect::Fallback(Engines::Maxwell3D& maxwell3d, std::span<
         maxwell3d.SetHLEReplacementAttributeType(0, 0x640, Maxwell3D::HLEReplacementAttributeType::BaseVertex);
         maxwell3d.SetHLEReplacementAttributeType(0, 0x644, Maxwell3D::HLEReplacementAttributeType::BaseInstance);
     }
-    maxwell3d.draw_manager.DrawIndex(maxwell3d, Tegra::Maxwell3D::Regs::PrimitiveTopology(parameters[0]), parameters[3], parameters[1], element_base, base_instance, instance_count);
+    maxwell3d.draw_manager.DrawIndex(maxwell3d, Tegra::Maxwell3D::Regs::PrimitiveTopology(Param(parameters, 0)), Param(parameters, 3), Param(parameters, 1), element_base, base_instance, instance_count);
     maxwell3d.regs.vertex_id_base = 0x0;
     maxwell3d.regs.global_base_vertex_index = 0x0;
     maxwell3d.regs.global_base_instance_index = 0x0;
@@ -200,8 +205,12 @@ void HLE_MultiLayerClear::Execute(Engines::Maxwell3D& maxwell3d, std::span<const
     maxwell3d.RefreshParameters();
     ASSERT(parameters.size() == 1);
 
-    const Maxwell3D::Regs::ClearSurface clear_params{parameters[0]};
+    const Maxwell3D::Regs::ClearSurface clear_params{Param(parameters, 0)};
     const u32 rt_index = clear_params.RT;
+    if (rt_index >= maxwell3d.regs.rt.size()) {
+        LOG_ERROR(HW_GPU, "Clear of render target {} does not exist", rt_index);
+        return;
+    }
     const u32 num_layers = maxwell3d.regs.rt[rt_index].depth;
     ASSERT(clear_params.layer == 0);
 
@@ -209,20 +218,20 @@ void HLE_MultiLayerClear::Execute(Engines::Maxwell3D& maxwell3d, std::span<const
     maxwell3d.draw_manager.Clear(maxwell3d, num_layers);
 }
 void HLE_MultiDrawIndexedIndirectCount::Execute(Engines::Maxwell3D& maxwell3d, std::span<const u32> parameters, [[maybe_unused]] u32 method) {
-    const auto topology = Maxwell3D::Regs::PrimitiveTopology(parameters[2]);
+    const auto topology = Maxwell3D::Regs::PrimitiveTopology(Param(parameters, 2));
     if (!IsTopologySafe(topology)) {
         Fallback(maxwell3d, parameters);
         return;
     }
 
-    const u32 start_indirect = parameters[0];
-    const u32 end_indirect = parameters[1];
+    const u32 start_indirect = Param(parameters, 0);
+    const u32 end_indirect = Param(parameters, 1);
     if (start_indirect >= end_indirect) {
         // Nothing to do.
         return;
     }
 
-    const u32 padding = parameters[3]; // padding is in words
+    const u32 padding = Param(parameters, 3); // padding is in words
 
     // size of each indirect segment
     const u32 indirect_words = 5 + padding;
@@ -256,23 +265,27 @@ void HLE_MultiDrawIndexedIndirectCount::Fallback(Engines::Maxwell3D& maxwell3d, 
         maxwell3d.replace_table.clear();
     };
     maxwell3d.RefreshParameters();
-    const u32 start_indirect = parameters[0];
-    const u32 end_indirect = parameters[1];
+    const u32 start_indirect = Param(parameters, 0);
+    const u32 end_indirect = Param(parameters, 1);
     if (start_indirect >= end_indirect) {
         // Nothing to do.
         return;
     }
-    const auto topology = static_cast<Maxwell3D::Regs::PrimitiveTopology>(parameters[2]);
-    const u32 padding = parameters[3];
-    const std::size_t max_draws = parameters[4];
+    const auto topology = static_cast<Maxwell3D::Regs::PrimitiveTopology>(Param(parameters, 2));
+    const u32 padding = Param(parameters, 3);
+    const std::size_t max_draws = Param(parameters, 4);
     const u32 indirect_words = 5 + padding;
     const std::size_t first_draw = start_indirect;
     const std::size_t effective_draws = end_indirect - start_indirect;
     const std::size_t last_draw = start_indirect + (std::min)(effective_draws, max_draws);
     for (std::size_t index = first_draw; index < last_draw; index++) {
         const std::size_t base = index * indirect_words + 5;
-        const u32 base_vertex = parameters[base + 3];
-        const u32 base_instance = parameters[base + 4];
+        if (base + 5 > parameters.size()) {
+            // The game asked for more draws than it sent.
+            break;
+        }
+        const u32 base_vertex = Param(parameters, base + 3);
+        const u32 base_instance = Param(parameters, base + 4);
         maxwell3d.regs.vertex_id_base = base_vertex;
         maxwell3d.engine_state = Maxwell3D::EngineHint::OnHLEMacro;
         maxwell3d.SetHLEReplacementAttributeType(0, 0x640, Maxwell3D::HLEReplacementAttributeType::BaseVertex);
@@ -280,7 +293,7 @@ void HLE_MultiDrawIndexedIndirectCount::Fallback(Engines::Maxwell3D& maxwell3d, 
         maxwell3d.CallMethod(0x8e3, 0x648, true);
         maxwell3d.CallMethod(0x8e4, static_cast<u32>(index), true);
         maxwell3d.dirty.flags[VideoCommon::Dirty::IndexBuffer] = true;
-        maxwell3d.draw_manager.DrawIndex(maxwell3d, topology, parameters[base + 2], parameters[base], base_vertex, base_instance, parameters[base + 1]);
+        maxwell3d.draw_manager.DrawIndex(maxwell3d, topology, Param(parameters, base + 2), Param(parameters, base), base_vertex, base_instance, Param(parameters, base + 1));
     }
 }
 void HLE_DrawIndirectByteCount::Execute(Engines::Maxwell3D& maxwell3d, std::span<const u32> parameters, [[maybe_unused]] u32 method) {
@@ -289,7 +302,7 @@ void HLE_DrawIndirectByteCount::Execute(Engines::Maxwell3D& maxwell3d, std::span
         Fallback(maxwell3d, parameters);
         return;
     }
-    auto topology = Maxwell3D::Regs::PrimitiveTopology(parameters[0] & 0xFFFFU);
+    auto topology = Maxwell3D::Regs::PrimitiveTopology(Param(parameters, 0) & 0xFFFFU);
     auto& params = maxwell3d.draw_manager.indirect_state;
     params.is_byte_count = true;
     params.is_indexed = false;
@@ -298,22 +311,25 @@ void HLE_DrawIndirectByteCount::Execute(Engines::Maxwell3D& maxwell3d, std::span
     params.indirect_start_address = maxwell3d.GetMacroAddress(2);
     params.buffer_size = 4;
     params.max_draw_counts = 1;
-    params.stride = parameters[1];
-    maxwell3d.regs.draw.begin = parameters[0];
-    maxwell3d.regs.draw_auto_stride = parameters[1];
-    maxwell3d.regs.draw_auto_byte_count = parameters[2];
+    params.stride = Param(parameters, 1);
+    maxwell3d.regs.draw.begin = Param(parameters, 0);
+    maxwell3d.regs.draw_auto_stride = Param(parameters, 1);
+    maxwell3d.regs.draw_auto_byte_count = Param(parameters, 2);
     maxwell3d.draw_manager.DrawArrayIndirect(maxwell3d, topology);
 }
 void HLE_DrawIndirectByteCount::Fallback(Engines::Maxwell3D& maxwell3d, std::span<const u32> parameters) {
     maxwell3d.RefreshParameters();
-    maxwell3d.regs.draw.begin = parameters[0];
-    maxwell3d.regs.draw_auto_stride = parameters[1];
-    maxwell3d.regs.draw_auto_byte_count = parameters[2];
+    maxwell3d.regs.draw.begin = Param(parameters, 0);
+    maxwell3d.regs.draw_auto_stride = Param(parameters, 1);
+    maxwell3d.regs.draw_auto_byte_count = Param(parameters, 2);
+    if (maxwell3d.regs.draw_auto_stride == 0) {
+        return;
+    }
     maxwell3d.draw_manager.DrawArray(maxwell3d, maxwell3d.regs.draw.topology, 0, maxwell3d.regs.draw_auto_byte_count / maxwell3d.regs.draw_auto_stride, 0, 1);
 }
 void HLE_C713C83D8F63CCF3::Execute(Engines::Maxwell3D& maxwell3d, std::span<const u32> parameters, [[maybe_unused]] u32 method) {
     maxwell3d.RefreshParameters();
-    const u32 offset = (parameters[0] & 0x3FFFFFFF) << 2;
+    const u32 offset = (Param(parameters, 0) & 0x3FFFFFFF) << 2;
     const u32 address = maxwell3d.regs.shadow_scratch[24];
     auto& const_buffer = maxwell3d.regs.const_buffer;
     const_buffer.size = 0x7000;
@@ -323,7 +339,11 @@ void HLE_C713C83D8F63CCF3::Execute(Engines::Maxwell3D& maxwell3d, std::span<cons
 }
 void HLE_D7333D26E0A93EDE::Execute(Engines::Maxwell3D& maxwell3d, std::span<const u32> parameters, [[maybe_unused]] u32 method) {
     maxwell3d.RefreshParameters();
-    const size_t index = parameters[0];
+    const size_t index = Param(parameters, 0);
+    if (index + 47 >= maxwell3d.regs.shadow_scratch.size()) {
+        LOG_ERROR(HW_GPU, "Constant buffer {} does not exist", index);
+        return;
+    }
     const u32 address = maxwell3d.regs.shadow_scratch[42 + index];
     const u32 size = maxwell3d.regs.shadow_scratch[47 + index];
     auto& const_buffer = maxwell3d.regs.const_buffer;
@@ -334,30 +354,38 @@ void HLE_D7333D26E0A93EDE::Execute(Engines::Maxwell3D& maxwell3d, std::span<cons
 void HLE_BindShader::Execute(Engines::Maxwell3D& maxwell3d, std::span<const u32> parameters, [[maybe_unused]] u32 method) {
     maxwell3d.RefreshParameters();
     auto& regs = maxwell3d.regs;
-    const u32 index = parameters[0];
-    if ((parameters[1] - regs.shadow_scratch[28 + index]) == 0) {
+    const size_t index = Param(parameters, 0);
+    if (index >= regs.pipelines.size()) {
+        LOG_ERROR(HW_GPU, "Shader {} does not exist", index);
+        return;
+    }
+    if ((Param(parameters, 1) - regs.shadow_scratch[28 + index]) == 0) {
         return;
     }
 
-    regs.pipelines[index & 0xF].offset = parameters[2];
+    regs.pipelines[index].offset = Param(parameters, 2);
     maxwell3d.dirty.flags[VideoCommon::Dirty::Shaders] = true;
-    regs.shadow_scratch[28 + index] = parameters[1];
-    regs.shadow_scratch[34 + index] = parameters[2];
+    regs.shadow_scratch[28 + index] = Param(parameters, 1);
+    regs.shadow_scratch[34 + index] = Param(parameters, 2);
 
-    const u32 address = parameters[4];
+    const size_t bind_group_id = Param(parameters, 3) & 0x7F;
+    if (bind_group_id >= Maxwell3D::Regs::MaxShaderStage) {
+        LOG_ERROR(HW_GPU, "Shader stage {} does not exist", bind_group_id);
+        return;
+    }
+    const u32 address = Param(parameters, 4);
     auto& const_buffer = regs.const_buffer;
     const_buffer.size = 0x10000;
     const_buffer.address_high = (address >> 24) & 0xFF;
     const_buffer.address_low = address << 8;
 
-    const size_t bind_group_id = parameters[3] & 0x7F;
     auto& bind_group = regs.bind_groups[bind_group_id];
     bind_group.raw_config = 0x11;
     maxwell3d.ProcessCBBind(bind_group_id);
 }
 void HLE_SetRasterBoundingBox::Execute(Engines::Maxwell3D& maxwell3d, std::span<const u32> parameters, [[maybe_unused]] u32 method) {
     maxwell3d.RefreshParameters();
-    const u32 raster_mode = parameters[0];
+    const u32 raster_mode = Param(parameters, 0);
     auto& regs = maxwell3d.regs;
     const u32 raster_enabled = maxwell3d.regs.conservative_raster_enable;
     const u32 scratch_data = maxwell3d.regs.shadow_scratch[52];
@@ -369,22 +397,24 @@ void HLE_ClearConstBuffer::Execute(Engines::Maxwell3D& maxwell3d, std::span<cons
     maxwell3d.RefreshParameters();
     auto& regs = maxwell3d.regs;
     regs.const_buffer.size = u32(base_size);
-    regs.const_buffer.address_high = parameters[0];
-    regs.const_buffer.address_low = parameters[1];
+    regs.const_buffer.address_high = Param(parameters, 0);
+    regs.const_buffer.address_low = Param(parameters, 1);
     regs.const_buffer.offset = 0;
-    maxwell3d.ProcessCBMultiData(zeroes.data(), parameters[2] * 4);
+    maxwell3d.ProcessCBMultiData(
+        zeroes.data(),
+        static_cast<u32>((std::min)(size_t{Param(parameters, 2)} * 4, zeroes.size())));
 }
 void HLE_ClearMemory::Execute(Engines::Maxwell3D& maxwell3d, std::span<const u32> parameters, [[maybe_unused]] u32 method) {
     maxwell3d.RefreshParameters();
-    const u32 needed_memory = parameters[2] / sizeof(u32);
+    const u32 needed_memory = Param(parameters, 2) / sizeof(u32);
     if (needed_memory > zero_memory.size()) {
         zero_memory.resize(needed_memory, 0);
     }
     auto& regs = maxwell3d.regs;
-    regs.upload.line_length_in = parameters[2];
+    regs.upload.line_length_in = Param(parameters, 2);
     regs.upload.line_count = 1;
-    regs.upload.dest.address_high = parameters[0];
-    regs.upload.dest.address_low = parameters[1];
+    regs.upload.dest.address_high = Param(parameters, 0);
+    regs.upload.dest.address_low = Param(parameters, 1);
     maxwell3d.CallMethod(size_t(MAXWELL3D_REG_INDEX(launch_dma)), 0x1011, true);
     maxwell3d.CallMultiMethod(size_t(MAXWELL3D_REG_INDEX(inline_data)), zero_memory.data(), needed_memory, needed_memory);
 }
@@ -398,8 +428,8 @@ void HLE_TransformFeedbackSetup::Execute(Engines::Maxwell3D& maxwell3d, std::spa
     regs.transform_feedback.buffers[3].start_offset = 0;
     regs.upload.line_length_in = 4;
     regs.upload.line_count = 1;
-    regs.upload.dest.address_high = parameters[0];
-    regs.upload.dest.address_low = parameters[1];
+    regs.upload.dest.address_high = Param(parameters, 0);
+    regs.upload.dest.address_low = Param(parameters, 1);
     maxwell3d.CallMethod(size_t(MAXWELL3D_REG_INDEX(launch_dma)), 0x1011, true);
     maxwell3d.CallMethod(size_t(MAXWELL3D_REG_INDEX(inline_data)), regs.transform_feedback.controls[0].stride, true);
     maxwell3d.Rasterizer().RegisterTransformFeedback(regs.upload.dest.Address());
