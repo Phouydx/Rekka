@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <random>
 #include <string>
+#include <thread>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -64,6 +66,20 @@ TEST_CASE("UserImport: data that is already there is kept", "[common]") {
         CHECK(f.Read(f.backup / "nand/save.bin") == "new");
         CHECK(fs::exists(f.old_data) == (mode != ImportMode::Move));
     }
+}
+
+TEST_CASE("UserImport: a program that looks at a file for a moment is waited for", "[common]") {
+    Folders f;
+    f.Write(f.data / "nand/save.bin", "new");
+    std::ifstream file{f.data / "nand/save.bin"};
+    std::jthread close{[&file] {
+        std::this_thread::sleep_for(std::chrono::milliseconds{300});
+        file.close();
+    }};
+    const auto result = ImportUserFolders({{f.old_data, f.data}}, ImportMode::Copy);
+    INFO(result.error);
+    REQUIRE(result.ok);
+    CHECK(f.Read(f.data / "nand/save.bin") == "old");
 }
 
 TEST_CASE("UserImport: an earlier backup is not replaced", "[common]") {

@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <system_error>
 
+#include "common/fs/fs.h"
 #include "common/fs/symlink.h"
 #include "common/fs/user_import.h"
 
@@ -40,8 +41,8 @@ ImportResult ImportUserFolders(const std::vector<ImportFolder>& folders, ImportM
                 throw std::runtime_error{"The folder to import can't be read"};
             if (IsPresent(to)) {
                 const auto backup = BackupName(to);
-                fs::rename(to, backup);
-                undo.push_back([to, backup](std::error_code& ec) { fs::rename(backup, to, ec); });
+                MoveDir(to, backup);
+                undo.push_back([to, backup](std::error_code& ec) { MoveDir(backup, to, ec); });
                 result.kept.push_back(backup);
             }
             fs::create_directories(to.parent_path());
@@ -53,8 +54,8 @@ ImportResult ImportUserFolders(const std::vector<ImportFolder>& folders, ImportM
                 undo.push_back([to](std::error_code& ec) { fs::remove(to, ec); });
                 break;
             case ImportMode::Move:
-                fs::rename(from, to);
-                undo.push_back([from, to](std::error_code& ec) { fs::rename(to, from, ec); });
+                MoveDir(from, to);
+                undo.push_back([from, to](std::error_code& ec) { MoveDir(to, from, ec); });
                 break;
             case ImportMode::Copy:
                 undo.push_back([to](std::error_code& ec) { fs::remove_all(to, ec); });

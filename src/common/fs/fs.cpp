@@ -4,6 +4,10 @@
 // SPDX-FileCopyrightText: Copyright 2021 yuzu Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include <chrono>
+#include <system_error>
+#include <thread>
+
 #include "common/fs/file.h"
 #include "common/fs/fs.h"
 #ifdef ANDROID
@@ -364,6 +368,24 @@ bool RemoveDirContentsRecursively(const fs::path& path) {
               PathToUTF8String(path));
 
     return true;
+}
+
+void MoveDir(const fs::path& old_path, const fs::path& new_path, std::error_code& ec) {
+    fs::rename(old_path, new_path, ec);
+#ifdef _WIN32
+    for (int i = 0; i < 20 && ec == std::errc::permission_denied; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds{100});
+        fs::rename(old_path, new_path, ec);
+    }
+#endif
+}
+
+void MoveDir(const fs::path& old_path, const fs::path& new_path) {
+    std::error_code ec;
+    MoveDir(old_path, new_path, ec);
+    if (ec) {
+        throw fs::filesystem_error{"rename", old_path, new_path, ec};
+    }
 }
 
 bool RenameDir(const fs::path& old_path, const fs::path& new_path) {

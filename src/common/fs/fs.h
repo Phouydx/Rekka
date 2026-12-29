@@ -314,6 +314,16 @@ bool RemoveDirContentsRecursively(const Path& path) {
 #endif
 
 /**
+ * Moves a folder like std::filesystem::rename, but waits up to two seconds when Windows denies it.
+ * That happens while another program, such as a virus scanner, looks at files that were just written.
+ */
+void MoveDir(const std::filesystem::path& old_path, const std::filesystem::path& new_path,
+             std::error_code& ec);
+
+/// Throws std::filesystem::filesystem_error when it fails.
+void MoveDir(const std::filesystem::path& old_path, const std::filesystem::path& new_path);
+
+/**
  * Renames a directory from old_path to new_path.
  *
  * Failures occur when:
