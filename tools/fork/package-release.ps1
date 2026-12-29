@@ -4,12 +4,12 @@
 # built by tools\fork\build-launcher.ps1, which already embeds both cores (zen4 + v3)
 # compressed inside it.
 #
-#   .\tools\fork\package-release.ps1 -Version 1.1.0 -ProfData path\to\rekka.profdata
+#   .\tools\fork\package-release.ps1 -Version 1.1.1 -ProfData path\to\rekka.profdata
 #
 # Layout inside the zip:
-#   rekka-windows-v1.1.0/Rekka.exe          <- the whole emulator; users run this
-#   rekka-windows-v1.1.0/LICENSE.txt
-#   rekka-windows-v1.1.0/README.txt        <- quick start
+#   rekka-windows-v1.1.1/Rekka.exe          <- the whole emulator; users run this
+#   rekka-windows-v1.1.1/LICENSE.txt
+#   rekka-windows-v1.1.1/README.txt        <- quick start
 # plus, next to the zip: rekka.profdata, source-patches/, SHA256SUMS.txt
 
 [CmdletBinding()]
@@ -40,7 +40,7 @@ Copy-Item "$src\LICENSE.txt" "$stage\LICENSE.txt"
 Rekka - quick start
 
 The primary goal of this build is to improve graphical fidelity, reduce shadow flickering, and
-improve 1% and 0.1% lows. The RedLine features are experimental: back up your saves and settings
+improve 1% and 0.1% lows. The performance features are experimental: back up your saves and settings
 before testing.
 
 Rekka was called Eden-RL in v1.0.0. It uses the same user folder, so your saves, settings, keys

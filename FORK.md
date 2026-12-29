@@ -18,6 +18,32 @@ automatic profile to enable the tuned reserve, flow, pacing, shader-compile, and
 Driver Low Latency / Boost remain custom opt-ins. Open the performance monitor from the in-game
 top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV logging.
 
+## Changes in 1.1.1
+
+### Fixes
+- Stop, Restart and closing the window no longer crash or freeze, also while shaders load, and the
+  memory of the game is freed. Restart keeps the user and launch options.
+- The speed limit you chose stays after a stop.
+- Settings pages no longer overwrite each other or change values by being opened.
+- A failed import or mod install keeps what was there before, and your own mod folders are never
+  renamed.
+- Folder names in any language and long paths work.
+- Games go on when the audio device disappears, and the sound comes back with the next device.
+- A damaged network packet can no longer crash a multiplayer room or its players, and only members
+  of a room can send to it.
+- Built-in GPU macros stay inside their tables whatever a game sends.
+
+### New
+- **Frame counter:** *Settings > Performance* and the *Graphics Suite* can show the real frame rate
+  and the one with frame generation, such as `60/120`, in a corner of the picture (Vulkan).
+- Frame generation can be switched on and off during a game.
+- **Save backups:** *Back Up Save Data* and *Restore Save Data* in the menu of a game. Backups are
+  in `save_backups` in the user folder. Restoring backs up the current save first.
+- **Crash reports:** after a crash there is a small `.dmp` file in `crash_dumps` in the user folder.
+  It stays on your computer. The last five are kept.
+- A message in the status bar when the video memory is almost full (Vulkan).
+- *Automatic* network adapter, and *Help > Check for a New Version*, which opens the release page.
+
 ## Summary of Changes Over Eden v0.2.1
 
 ### Memory Correctness (10 GB & 12 GB Layouts)

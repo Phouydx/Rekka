@@ -65,6 +65,8 @@ Rekka does **not** include games, encryption keys, or firmware.
 - **Optical-Flow Frame Generation (Vulkan):** Generates intermediate frames from finished frames
   with configurable dynamic target FPS (`30–360 FPS`) or multiplier caps (`Up to 2x / 3x / 4x`),
   automatic scene-change detection, and even pacing for non-divisor frame rates.
+- **On-Screen Frame Counter:** Shows the real frame rate and the one with generated frames, such as
+  `60/120`, in a corner of your choice (*Settings > Performance* or the Graphics Suite).
 - **Interface Preservation (`KeepInterface`):** Captures and composites game HUD/UI layers cleanly
   so menus and overlays stay sharp alongside generated frames and post-processing effects.
 
@@ -113,6 +115,9 @@ Rekka does **not** include games, encryption keys, or firmware.
 - **Multi-Module IPSwitch Patching:** Loads `.pchtxt` and `.pchtxt.txt` text patches from
   `atmosphere/contents/<title id>/exefs` for any loaded module matching `@nsobid` (toggleable via
   the game's `SDMC` add-on checkbox).
+- **Save Backups:** *Back Up Save Data* and *Restore Save Data* in the right-click menu of a game.
+- **Local Crash Reports:** A small `.dmp` file in the `crash_dumps` user folder, which stays on your
+  computer unless you attach it to a bug report.
 - **Performance Monitor & Bottleneck Analyzer:** Real-time overlay plus a customizable tabbed
   graph window with continuously scrolling FPS, frame-time, and VRAM charts, render/present
   latency, per-stage bottleneck analysis (CPU, GPU, render thread, worker, shaders), and local
