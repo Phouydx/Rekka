@@ -259,6 +259,11 @@ target_sources(yuzu PRIVATE
     crash_report.cpp
     crash_report.h)
 
+# The launcher unpacks the program for older processors as rekka-v3.exe.
+if (REKKA_CORE_V3)
+    set_source_files_properties(yuzu.rc PROPERTIES COMPILE_DEFINITIONS REKKA_CORE_V3)
+endif()
+
 if (YUZU_CRASH_DUMPS)
     target_sources(yuzu PRIVATE
         breakpad.cpp

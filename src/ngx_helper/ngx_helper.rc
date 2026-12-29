@@ -1,0 +1,8 @@
+// SPDX-FileCopyrightText: Copyright 2026 Rekka contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "winresrc.h"
+
+#define REKKA_FILE_NAME "Rekka.nvngx.dll"
+#define REKKA_FILE_TYPE 0x2L
+#include "../rekka_version.rc"

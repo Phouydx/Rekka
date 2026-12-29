@@ -1,0 +1,40 @@
+// SPDX-FileCopyrightText: Copyright 2026 Rekka contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The version information Windows shows for Rekka's programs (Task Manager shows FileDescription).
+// Define REKKA_FILE_NAME and REKKA_FILE_TYPE (0x1L program, 0x2L library), then include this in a
+// .rc file. tools/fork/build-launcher.ps1 reads the numbers and the copyright text from here too.
+// The name must end in .rc: resource compilers skip everything but #define lines in .h files.
+
+#define REKKA_VERSION_NUMBERS 1,1,1,0
+#define REKKA_VERSION_TEXT "1.1.1.0"
+#define REKKA_COPYRIGHT "GPL-3.0-or-later. Based on Eden by the Eden Emulator Project and yuzu by the yuzu Emulator Project."
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION REKKA_VERSION_NUMBERS
+ PRODUCTVERSION REKKA_VERSION_NUMBERS
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE REKKA_FILE_TYPE
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "Rekka"
+            VALUE "FileDescription", "Rekka"
+            VALUE "FileVersion", REKKA_VERSION_TEXT
+            VALUE "InternalName", REKKA_FILE_NAME
+            VALUE "LegalCopyright", REKKA_COPYRIGHT
+            VALUE "OriginalFilename", REKKA_FILE_NAME
+            VALUE "ProductName", "Rekka"
+            VALUE "ProductVersion", REKKA_VERSION_TEXT
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

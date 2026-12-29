@@ -18,3 +18,12 @@ YUZU_ICON               ICON                    "../../dist/eden.ico"
 //
 
 0                       RT_MANIFEST             "../../dist/yuzu.manifest"
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Version
+//
+
+#define REKKA_FILE_NAME "rekka-cli.exe"
+#define REKKA_FILE_TYPE 0x1L
+#include "../rekka_version.rc"

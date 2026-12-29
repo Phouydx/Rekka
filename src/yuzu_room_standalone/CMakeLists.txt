@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-add_executable(yuzu_room_standalone yuzu_room_standalone.cpp)
+# The .rc file belongs to the program: in the yuzu-room library the linker would skip it.
+add_executable(yuzu_room_standalone yuzu_room_standalone.cpp ../dedicated_room/yuzu_room.rc)
 
-set_target_properties(yuzu_room_standalone PROPERTIES OUTPUT_NAME "eden-room")
+set_target_properties(yuzu_room_standalone PROPERTIES OUTPUT_NAME "rekka-room")
 
 target_link_libraries(yuzu_room_standalone PRIVATE yuzu-room)
 

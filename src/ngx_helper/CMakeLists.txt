@@ -3,7 +3,7 @@
 
 # NVIDIA's neural rendering library only accepts calls from a module whose file name contains
 # "nvngx.dll". This small library has such a name and passes the calls on.
-add_library(ngx_helper SHARED ngx_helper.cpp ngx_helper.h)
+add_library(ngx_helper SHARED ngx_helper.cpp ngx_helper.h ngx_helper.rc)
 set_target_properties(ngx_helper PROPERTIES
     PREFIX ""
     OUTPUT_NAME "Rekka.nvngx"

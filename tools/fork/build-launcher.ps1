@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Builds eden.exe, the single-file CPU-dispatching launcher, with both emulator cores
+# Builds Rekka.exe, the single-file CPU-dispatching launcher, with both emulator cores
 # embedded inside it as compressed resources.
 #
 #   .\tools\fork\build-launcher.ps1 -Zen4Bin build-clangcl\bin\eden.exe -V3Bin build-clangcl-v3\bin\eden.exe [-LLVM C:\path\to\LLVM] [-OutDir C:\path]
@@ -9,7 +9,7 @@
 # x64 CPU, because picking the right core binary is its job. The cores are compressed with
 # zlib level 9 (halves the download) and inflated on demand into a cache folder at runtime.
 #
-# Output: eden.exe in -OutDir (default: .\bin-launcher). That one file is the whole release
+# Output: Rekka.exe in -OutDir (default: .\bin-launcher). That one file is the whole release
 # payload — users run it and nothing else.
 
 [CmdletBinding()]
@@ -75,6 +75,16 @@ $hdr = @(
 ) -join "`n"
 $hdr | Out-File -Encoding ascii "$work\payload_info.h"
 
+# The version information is shared with the cores.
+$info = Get-Content "$src\src\rekka_version.rc" -Raw
+function Version-Const($name) {
+    if ($info -notmatch "(?m)^#define $name (.+?)\s*$") { throw "$name not found in rekka_version.rc" }
+    $Matches[1]
+}
+$verNumbers = Version-Const 'REKKA_VERSION_NUMBERS'
+$verText = Version-Const 'REKKA_VERSION_TEXT'
+$copyright = Version-Const 'REKKA_COPYRIGHT'
+
 # 4. Resource script embedding the compressed payloads plus the application icon.
 $rcZen = $zenPacked -replace '\\', '\\'
 $rcV3 = $v3Packed -replace '\\', '\\'
@@ -84,8 +94,8 @@ $rcIco = "$launcher\eden-rl.ico" -replace '\\', '\\'
 ZEN4CORE RCDATA "$rcZen"
 V3CORE RCDATA "$rcV3"
 1 VERSIONINFO
- FILEVERSION 1,1,1,0
- PRODUCTVERSION 1,1,1,0
+ FILEVERSION $verNumbers
+ PRODUCTVERSION $verNumbers
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS 0x40004L
@@ -98,12 +108,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Rekka"
             VALUE "FileDescription", "Rekka"
-            VALUE "FileVersion", "1.1.1.0"
-            VALUE "InternalName", "Rekka"
-            VALUE "LegalCopyright", "GPL-3.0-or-later"
+            VALUE "FileVersion", $verText
+            VALUE "InternalName", "Rekka.exe"
+            VALUE "LegalCopyright", $copyright
             VALUE "OriginalFilename", "Rekka.exe"
             VALUE "ProductName", "Rekka"
-            VALUE "ProductVersion", "1.1.1.0"
+            VALUE "ProductVersion", $verText
         END
     END
     BLOCK "VarFileInfo"
