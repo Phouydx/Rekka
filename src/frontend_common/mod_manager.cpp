@@ -46,16 +46,35 @@ ModInstallResult InstallMod(const std::filesystem::path& path, const u64 program
     const auto mod_dir =
         DataManager::GetDataDir(DataManager::DataDir::Mods) / program_id_string / mod_name;
 
-    // pre-emptively remove any existing mod here
-    std::filesystem::remove_all(mod_dir);
+    // Copy next to the mods folder first and set the installed mod aside, so that it is still
+    // there when a step fails
+    auto temp_dir = mod_dir.parent_path();
+    temp_dir += ".installing";
+    const auto new_dir = temp_dir / "new";
+    const auto old_dir = temp_dir / "old";
+    std::error_code ignored;
 
-    // now copy
     try {
-        std::filesystem::copy(path, mod_dir, std::filesystem::copy_options::recursive);
+        std::filesystem::remove_all(temp_dir);
+        std::filesystem::create_directories(temp_dir);
+        std::filesystem::create_directories(mod_dir.parent_path());
+        std::filesystem::copy(path, new_dir, std::filesystem::copy_options::recursive);
+        if (std::filesystem::exists(mod_dir)) {
+            std::filesystem::rename(mod_dir, old_dir);
+        }
+        std::filesystem::rename(new_dir, mod_dir);
+        std::filesystem::remove_all(temp_dir, ignored);
         if (!copy)
             std::filesystem::remove_all(path);
     } catch (std::exception& e) {
         LOG_ERROR(Frontend, "Mod install failed with message {}", e.what());
+        if (std::filesystem::exists(old_dir, ignored) && !std::filesystem::exists(mod_dir, ignored)) {
+            std::filesystem::rename(old_dir, mod_dir, ignored);
+        }
+        // Only when the installed mod is back in its place
+        if (!std::filesystem::exists(old_dir, ignored)) {
+            std::filesystem::remove_all(temp_dir, ignored);
+        }
         return Failed;
     }
 

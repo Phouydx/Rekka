@@ -24,6 +24,7 @@ add_executable(tests
     common/user_import.cpp
     core/core_timing.cpp
     core/internal_network/network.cpp
+    common/mod_install.cpp
     core/stop_restart.cpp
     video_core/effect_chain.cpp
     video_core/effect_library.cpp
@@ -37,7 +38,7 @@ add_executable(tests
 
 create_target_directory_groups(tests)
 
-target_link_libraries(tests PRIVATE common core input_common video_core)
+target_link_libraries(tests PRIVATE common core frontend_common input_common video_core)
 target_link_libraries(tests PRIVATE ${PLATFORM_LIBRARIES} Catch2::Catch2WithMain Threads::Threads)
 
 add_test(NAME tests COMMAND tests)
