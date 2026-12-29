@@ -19,6 +19,7 @@
 
 #include "common/common_types.h"
 #include "common/settings_enums.h"
+#include "core/hle/service/am/applet_manager.h"
 #include "frontend_common/content_manager.h"
 #include "frontend_common/update_checker.h"
 #include "input_common/drivers/tas_input.h"
@@ -567,7 +568,7 @@ private:
     // The path to the game currently running
     QString current_game_path;
     // Whether a user was set on the command line (skips UserSelector if it's forced to show up)
-    bool user_flag_cmd_line = false;
+    bool skip_user_question = false; ///< The next game starts with the current user
 
     bool auto_paused = false;
     bool auto_muted = false;
@@ -593,8 +594,11 @@ private:
     // Install progress dialog
     QProgressDialog* install_progress = nullptr;
 
-    // Last game booted, used for multi-process apps
+    // Last game booted, used for multi-process apps and to restart it
     QString last_filename_booted;
+    Service::AM::FrontendAppletParameters last_start_params{};
+    StartGameType last_start_type{};
+    bool restart_pending = false; ///< Start the last game again once it has stopped
 
     // Applets
     QtAmiiboSettingsDialog* cabinet_applet = nullptr;

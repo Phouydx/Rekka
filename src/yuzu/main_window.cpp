@@ -678,7 +678,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
             }
             if (QtCommon::system->GetProfileManager().UserExistsIndex(selected_user)) {
                 Settings::values.current_user = s32(selected_user);
-                user_flag_cmd_line = true;
+                skip_user_question = true;
             } else {
                 LOG_ERROR(Frontend, "Selected user {} doesn't exist", selected_user);
             }
@@ -2171,7 +2171,13 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
 
     u64 title_id{0};
 
+    restart_pending = false;
     last_filename_booted = filename;
+    last_start_type = type;
+    if (params.launch_type == Service::AM::LaunchType::FrontendInitiated) {
+        // Not when a game starts another part of itself: a restart begins with the first part
+        last_start_params = params;
+    }
 
     ConfigureFilesystemProvider(filename.toStdString());
     const auto v_file = Core::GetGameFileFromPath(QtCommon::vfs, filename.toUtf8().constData());
@@ -2193,7 +2199,7 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
 
     Settings::LogSettings();
 
-    if (UISettings::values.select_user_on_boot && !user_flag_cmd_line) {
+    if (UISettings::values.select_user_on_boot && !skip_user_question) {
         const Core::Frontend::ProfileSelectParameters parameters{
             .mode = Service::AM::Frontend::UiMode::UserSelector,
             .invalid_uid_list = {},
@@ -2208,7 +2214,7 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     // If the user specifies -u (successfully) on the cmd line, don't prompt for a user on first
     // game startup only. If the user stops emulation and starts a new one, go back to the expected
     // behavior of asking.
-    user_flag_cmd_line = false;
+    skip_user_question = false;
 
     if (!LoadROM(filename, params)) {
         return;
@@ -2323,9 +2329,8 @@ bool MainWindow::OnShutdownBegin() {
 
     AllowOSSleep();
 
-    // Disable unlimited frame rate and turbo/slow modes
-    Settings::values.use_speed_limit.SetValue(true);
-    Settings::values.current_speed_mode = Settings::SpeedMode::Standard;
+    // The hotkeys for speed only count for the game that is about to stop
+    Settings::EndSpeedMode();
 
     if (QtCommon::system->IsShuttingDown()) {
         return false;
@@ -2490,9 +2495,20 @@ void MainWindow::OnEmulationStopped() {
     Settings::RestoreGlobalState(QtCommon::system->IsPoweredOn());
     QtCommon::system->HIDCore().ReloadInputDevices();
     UpdateStatusButtons();
+
+    if (restart_pending) {
+        // Later, because this can still be inside of a signal of the old session
+        QTimer::singleShot(0, this, [this] {
+            if (restart_pending && !emulation_running) {
+                skip_user_question = true;
+                BootGame(last_filename_booted, last_start_params, last_start_type);
+            }
+        });
+    }
 }
 
 void MainWindow::ShutdownGame() {
+    restart_pending = false;
     if (!emulation_running) {
         return;
     }
@@ -3445,11 +3461,15 @@ void MainWindow::OnRestartGame() {
         return;
     }
 
-    // Make a copy since stopping clears the path, and the game can stop during the question
-    const auto current_game = QString(current_game_path);
-    if (ConfirmShutdownGame()) {
-        ShutdownGame();
-        BootGame(current_game, ApplicationAppletParameters());
+    // The game can stop during the question
+    if (!ConfirmShutdownGame() || !emulation_running) {
+        return;
+    }
+    // Stop as the stop button does, which gives the game time to close its files
+    restart_pending = true;
+    play_time_manager->Stop();
+    if (OnShutdownBegin()) {
+        OnShutdownBeginDialog();
     }
 }
 
@@ -3545,9 +3565,12 @@ void MainWindow::OnExecuteProgram(std::size_t program_index) {
     ShutdownGame();
 
     auto params = ApplicationAppletParameters();
+    // A file can hold several games
+    params.program_id = last_start_params.program_id;
     params.program_index = static_cast<s32>(program_index);
     params.launch_type = Service::AM::LaunchType::ApplicationInitiated;
-    BootGame(last_filename_booted, params);
+    skip_user_question = true;
+    BootGame(last_filename_booted, params, last_start_type);
 }
 
 void MainWindow::OnExit() {
