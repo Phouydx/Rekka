@@ -129,6 +129,9 @@ void EmuThread::run() {
         }
     }
 
+    // It does not pause any more, so let go of a window that waits for that
+    m_stopped.Set();
+
     // Shutdown the main emulated process
     m_system.DetachDebugger();
     m_system.ShutdownMainProcess();

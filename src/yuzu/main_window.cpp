@@ -81,6 +81,7 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPalette>
+#include <QPointer>
 #include <QProgressDialog>
 #include <QScreen>
 #include <QShortcut>
@@ -1622,7 +1623,8 @@ void MainWindow::OnAppFocusStateChanged(Qt::ApplicationState state) {
     if (!emulation_running) {
         return;
     }
-    if (UISettings::values.pause_when_in_background) {
+    // A game that is stopping cannot pause, and has to run to be able to stop
+    if (UISettings::values.pause_when_in_background && !QtCommon::system->IsShuttingDown()) {
         if (emu_thread->IsRunning() &&
             (state & (Qt::ApplicationHidden | Qt::ApplicationInactive))) {
             auto_paused = true;
@@ -2354,15 +2356,39 @@ bool MainWindow::OnShutdownBegin() {
 
     shutdown_timer.setSingleShot(true);
     shutdown_timer.start(shutdown_time);
-    connect(&shutdown_timer, &QTimer::timeout, this, &MainWindow::OnEmulationStopTimeExpired);
-    connect(emu_thread.get(), &QThread::finished, this, &MainWindow::OnEmulationStopped);
+    connect(&shutdown_timer, &QTimer::timeout, this, &MainWindow::OnEmulationStopTimeExpired,
+            Qt::UniqueConnection);
+    // The signal is queued, so it can arrive after a restart. It must not stop the new session.
+    connect(emu_thread.get(), &QThread::finished, this,
+            [this, stopped_thread = QPointer<QThread>(emu_thread.get())] {
+                if (stopped_thread) {
+                    OnEmulationStopped();
+                }
+            });
 
     // Disable everything to prevent anything from being triggered here
     ui->action_Pause->setEnabled(false);
     ui->action_Restart->setEnabled(false);
     ui->action_Stop->setEnabled(false);
+    if (rekka_game_bar != nullptr) {
+        rekka_game_bar->setEnabled(false);
+    }
 
     return true;
+}
+
+/// Waits for a thread to finish. The driver can send messages to the game window while its
+/// swapchain is recreated, and waits for the answer, so those have to be handled meanwhile.
+static void WaitForThread(QThread& thread) {
+#ifdef _WIN32
+    while (!thread.wait(10)) {
+        // Only handles messages sent by other threads. Input and Qt events stay in the queue.
+        MSG message;
+        PeekMessageW(&message, nullptr, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
+    }
+#else
+    thread.wait();
+#endif
 }
 
 void MainWindow::OnShutdownBeginDialog() {
@@ -2382,7 +2408,7 @@ void MainWindow::OnEmulationStopped() {
     shutdown_timer.stop();
     if (emu_thread) {
         emu_thread->disconnect();
-        emu_thread->wait();
+        WaitForThread(*emu_thread);
         emu_thread.reset();
     }
 
@@ -2392,6 +2418,9 @@ void MainWindow::OnEmulationStopped() {
     }
 
     emulation_running = false;
+    if (rekka_game_bar != nullptr) {
+        rekka_game_bar->setEnabled(true);
+    }
     input_subsystem->SetFastPolling(false);
     if (rl_monitor) {
         rl_monitor->Stop();
@@ -3412,13 +3441,13 @@ void MainWindow::OnStartGame() {
 }
 
 void MainWindow::OnRestartGame() {
-    if (!QtCommon::system->IsPoweredOn()) {
+    if (!QtCommon::system->IsPoweredOn() || QtCommon::system->IsShuttingDown()) {
         return;
     }
 
+    // Make a copy since stopping clears the path, and the game can stop during the question
+    const auto current_game = QString(current_game_path);
     if (ConfirmShutdownGame()) {
-        // Make a copy since ShutdownGame edits game_path
-        const auto current_game = QString(current_game_path);
         ShutdownGame();
         BootGame(current_game, ApplicationAppletParameters());
     }
@@ -3463,6 +3492,10 @@ void MainWindow::OnPauseContinueGame() {
 }
 
 void MainWindow::OnStopGame() {
+    if (emulation_running && QtCommon::system->IsShuttingDown()) {
+        // Already stopping, and the window updates when that is done
+        return;
+    }
     if (ConfirmShutdownGame()) {
         play_time_manager->Stop();
         // Update game list to show new play time
@@ -3691,7 +3724,8 @@ void MainWindow::HideFullscreen() {
             render_window->restoreGeometry(UISettings::values.renderwindow_geometry);
         } else {
             render_window->hide();
-            render_window->setWindowFlags(windowFlags() & ~Qt::FramelessWindowHint);
+            render_window->setWindowFlags(render_window->windowFlags() &
+                                          ~Qt::FramelessWindowHint);
             render_window->restoreGeometry(UISettings::values.renderwindow_geometry);
             render_window->raise();
             render_window->show();
