@@ -326,6 +326,17 @@ TEST_CASE("RL-Motion: starts in a minimized window", "[.][present]") {
     Settings::values.rl_motion.SetValue(Settings::RLMotionMode::Off);
 }
 
+TEST_CASE("Video memory: the budget of a graphics card can be read", "[.][present]") {
+    Presenter presenter{320, 180};
+    const auto sample = presenter.device.ReadLocalBudget();
+    if (!sample.valid) {
+        SKIP("Needs a separate graphics card");
+    }
+    CHECK(sample.usage > 0);
+    CHECK(sample.usage < sample.budget);
+    CHECK(sample.budget <= sample.capacity);
+}
+
 TEST_CASE("FrameCounter: draws its numbers in the chosen corner", "[.][present]") {
     const auto position = GENERATE(Settings::FrameCounterPosition::Off,
                                    Settings::FrameCounterPosition::TopLeft,
