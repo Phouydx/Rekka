@@ -17,8 +17,15 @@
 
 namespace {
 
+/// The memory managers read the size of the console's memory, which only exists after this.
+struct ReadySystem : Core::System {
+    ReadySystem() {
+        Initialize();
+    }
+};
+
 struct Engine {
-    Core::System system;
+    ReadySystem system;
     Tegra::Host1x::Host1x host1x{system};
     Tegra::MemoryManager memory{system, host1x.MemoryManager()};
     std::unique_ptr<Tegra::Engines::Maxwell3D> maxwell3d =
