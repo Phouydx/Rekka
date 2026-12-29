@@ -64,7 +64,7 @@ static void PrintHelp(const char* argv0) {
              "-i, --preferred-game-id The preferred game-id for this room\n"
              "-u, --username          The username used for announce\n"
              "-t, --token             The token used for announce\n"
-             "-a, --web-api-url       yuzu Web API url\n"
+             "-a, --web-api-url       Web API url\n"
              "-b, --ban-list-file     The file for storing the room ban list\n"
              "-l, --log-file          The file for storing the room log\n"
              "-h, --help              Display this help and exit\n"
@@ -73,7 +73,7 @@ static void PrintHelp(const char* argv0) {
 }
 
 static void PrintVersion() {
-    LOG_INFO(Network, "Eden dedicated room {} {} Libnetwork: {}", Common::g_scm_branch,
+    LOG_INFO(Network, "Rekka dedicated room {} {} Libnetwork: {}", Common::g_scm_branch,
              Common::g_scm_desc, Network::network_version);
 }
 
@@ -191,7 +191,7 @@ void LaunchRoom(int argc, char** argv, bool called_by_option)
     std::string token;
     std::string web_api_url;
     std::string ban_list_file;
-    std::string log_file = "eden-room.log";
+    std::string log_file = "rekka-room.log";
     std::string bind_address;
     u64 preferred_game_id = 0;
     u32 port = Network::DefaultRoomPort;
