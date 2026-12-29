@@ -359,6 +359,8 @@ private slots:
     void OnGameListLoadFile(QString game_path, u64 program_id);
     void OnGameListOpenFolder(u64 program_id, GameListOpenTarget target,
                               const std::string& game_path);
+    void OnGameListBackupSave(u64 program_id, const std::string& game_path);
+    void OnGameListRestoreSave(u64 program_id, const std::string& game_path);
     void OnGameListRemoveInstalledEntry(u64 program_id, QtCommon::Game::InstalledEntryType type);
     void OnGameListRemoveFile(u64 program_id, QtCommon::Game::GameListRemoveTarget target,
                               const std::string& game_path);
@@ -537,6 +539,7 @@ private:
     std::vector<VkDeviceInfo::Record> vk_device_records;
 
     // Status bar elements
+    QAction* releases_action = nullptr;
     QLabel* message_label = nullptr;
     QLabel* shader_building_label = nullptr;
     QLabel* res_scale_label = nullptr;

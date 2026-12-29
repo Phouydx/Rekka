@@ -141,6 +141,27 @@ inline void PublishMemory(std::uint64_t usage, std::uint64_t soft) {
     }
 }
 
+/// Decides when to warn that the video memory runs out: once, after it was almost full for a while.
+class MemoryWatch {
+public:
+    /// Returns true when it is time to warn. A budget of zero means that it is not known.
+    bool Update(std::uint64_t used, std::uint64_t budget) {
+        full_readings = budget != 0 && used >= budget / 100 * 95 ? full_readings + 1 : 0;
+        if (warned || full_readings < 3) {
+            return false;
+        }
+        warned = true;
+        return true;
+    }
+
+private:
+    int full_readings{};
+    bool warned{};
+};
+
+/// Set when the video memory was almost full in this game, for the interface to show.
+inline std::atomic_bool video_memory_full{};
+
 inline void Tick(Clock::time_point now) {
     using Ms = std::chrono::duration<double, std::milli>;
     std::scoped_lock lock{Detail::mutex};

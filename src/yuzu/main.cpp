@@ -21,6 +21,7 @@
 #include <sys/resource.h>
 #endif
 
+#include "crash_report.h"
 #include "main_window.h"
 
 #ifdef _WIN32
@@ -106,6 +107,8 @@ int main(int argc, char* argv[]) {
 
 #ifdef YUZU_CRASH_DUMPS
     Breakpad::InstallCrashHandler();
+#else
+    InstallCrashReport();
 #endif
 
     Common::DetachedTasks detached_tasks;

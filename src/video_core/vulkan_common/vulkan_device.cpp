@@ -1521,7 +1521,8 @@ std::optional<size_t> Device::GetSamplerHeapBudget() const {
 }
 
 VideoCommon::Reserve::Sample Device::ReadLocalBudget() const {
-    if (!extensions.memory_budget || !reserve_baseline) {
+    if (!extensions.memory_budget || valid_heap_memory.size() != 1 ||
+        properties.properties.deviceType != VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) {
         return {};
     }
     VkPhysicalDeviceMemoryBudgetPropertiesEXT budget{};

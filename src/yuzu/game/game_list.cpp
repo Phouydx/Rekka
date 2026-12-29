@@ -1042,6 +1042,8 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
         context_menu.addAction(tr("Start Game without Custom Configuration"));
     context_menu.addSeparator();
     QAction* open_save_location = context_menu.addAction(tr("Open Save Data Location"));
+    QAction* backup_save = context_menu.addAction(tr("Back Up Save Data"));
+    QAction* restore_save = context_menu.addAction(tr("Restore Save Data..."));
     QAction* open_mod_location = context_menu.addAction(tr("Open Mod Data Location"));
     QAction* translate_mods = context_menu.addAction(tr("Mod Translator (In Development)"));
     QAction* open_transferable_shader_cache =
@@ -1081,6 +1083,8 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
     favorite->setCheckable(true);
     favorite->setChecked(UISettings::values.favorited_ids.contains(program_id));
     open_save_location->setVisible(program_id != 0);
+    backup_save->setVisible(program_id != 0);
+    restore_save->setVisible(program_id != 0);
     open_mod_location->setVisible(program_id != 0);
     translate_mods->setVisible(program_id == 0x0100F2C0115B6000ULL);
     open_transferable_shader_cache->setVisible(program_id != 0);
@@ -1098,6 +1102,10 @@ void GameList::AddGamePopup(QMenu& context_menu, u64 program_id, const std::stri
     connect(open_save_location, &QAction::triggered, this, [this, program_id, path]() {
         emit OpenFolderRequested(program_id, GameListOpenTarget::SaveData, path);
     });
+    connect(backup_save, &QAction::triggered, this,
+            [this, program_id, path]() { emit BackupSaveRequested(program_id, path); });
+    connect(restore_save, &QAction::triggered, this,
+            [this, program_id, path]() { emit RestoreSaveRequested(program_id, path); });
     connect(start_game, &QAction::triggered, this,
             [this, path]() { emit BootGame(QString::fromStdString(path), StartGameType::Normal); });
     connect(start_game_global, &QAction::triggered, this,

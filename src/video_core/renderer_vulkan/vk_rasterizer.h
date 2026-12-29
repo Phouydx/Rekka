@@ -11,6 +11,7 @@
 #include <boost/container/static_vector.hpp>
 
 #include "common/common_types.h"
+#include "common/rl_metrics.h"
 #include "video_core/redline_budget.h"
 #include "video_core/control/channel_state_cache.h"
 #include "video_core/engines/maxwell_dma.h"
@@ -220,6 +221,8 @@ private:
     Tegra::MaxwellDeviceMemoryManager& device_memory;
 
     VideoCommon::Reserve::Controller reserve_controller;
+    RL::MemoryWatch memory_watch;
+    u32 memory_watch_frames{};
     const Device& device;
     MemoryAllocator& memory_allocator;
     StateTracker& state_tracker;

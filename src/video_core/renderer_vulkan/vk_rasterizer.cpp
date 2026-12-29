@@ -1133,6 +1133,15 @@ void RasterizerVulkan::TickFrame() {
         std::scoped_lock lock{buffer_cache.mutex};
         buffer_cache.TickFrame(snapshot);
     }
+    if (++memory_watch_frames >= 120) {
+        memory_watch_frames = 0;
+        const auto sample = device.ReadLocalBudget();
+        if (memory_watch.Update(sample.usage, sample.valid ? sample.budget : 0)) {
+            LOG_WARNING(Render_Vulkan, "The video memory is almost full: {} of {} MiB",
+                        sample.usage >> 20, sample.budget >> 20);
+            RL::video_memory_full = true;
+        }
+    }
     RL::PublishMemory(usage, snapshot && snapshot->valid ? snapshot->limits->soft : 0);
 }
 

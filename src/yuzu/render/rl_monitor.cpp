@@ -614,7 +614,7 @@ struct RateSummary {
 class RLMonitor::Impl {
 public:
     explicit Impl(RLMonitor* owner_) : owner(owner_) {
-        owner->setWindowTitle(QObject::tr("RL-Monitor"));
+        owner->setWindowTitle(QObject::tr("Performance Monitor"));
         owner->setObjectName(QStringLiteral("RLMonitor"));
         owner->setMinimumSize(680, 700);
         owner->resize(740, 760);

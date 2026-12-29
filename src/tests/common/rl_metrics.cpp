@@ -109,3 +109,15 @@ TEST_CASE("RL-Monitor: reusable drain does not keep stale frames", "[common]") {
     CHECK(batch.frames[0].interval_ms == Approx(16.0));
     CHECK(batch.frames[0].elapsed_ms == Approx(32.0));
 }
+
+TEST_CASE("RLMetrics: Video memory warning comes once and only when it stays full", "[common]") {
+    RL::MemoryWatch watch;
+    CHECK_FALSE(watch.Update(100, 0));
+    CHECK_FALSE(watch.Update(960, 1000));
+    CHECK_FALSE(watch.Update(960, 1000));
+    CHECK_FALSE(watch.Update(500, 1000));
+    CHECK_FALSE(watch.Update(960, 1000));
+    CHECK_FALSE(watch.Update(960, 1000));
+    CHECK(watch.Update(960, 1000));
+    CHECK_FALSE(watch.Update(960, 1000));
+}

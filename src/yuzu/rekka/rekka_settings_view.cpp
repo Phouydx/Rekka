@@ -995,7 +995,7 @@ void SettingsView::EnsureLegacyPageBuilt(int index) {
     }
     case 8: {
         title_text = tr("Game fixes");
-        subtitle_text = tr("Advanced graphics options, RedLine tuning and extensions.");
+        subtitle_text = tr("Advanced graphics options, performance tuning and extensions.");
         game_fixes_tabs = new QTabWidget(page);
         graphics_advanced_tab =
             new ConfigureGraphicsAdvanced(system, nullptr, *builder, game_fixes_tabs);
@@ -1004,7 +1004,7 @@ void SettingsView::EnsureLegacyPageBuilt(int index) {
         graphics_advanced_tab->SetConfiguration();
         graphics_extensions_tab->SetConfiguration();
         game_fixes_tabs->addTab(graphics_advanced_tab, tr("Graphics Advanced"));
-        game_fixes_tabs->addTab(graphics_advanced_tab->RedLinePage(), tr("Graphics-RL"));
+        game_fixes_tabs->addTab(graphics_advanced_tab->RedLinePage(), tr("Rekka Graphics"));
         game_fixes_tabs->addTab(graphics_extensions_tab, tr("Graphics Extensions"));
         QPushButton* save = add_header(game_fixes_tabs);
         connect(save, &QPushButton::clicked, this, [this]() {

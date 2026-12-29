@@ -111,3 +111,38 @@ TEST_CASE("Paths: Letters of any language can be turned into text", "[common]") 
     CHECK(text == Common::FS::PathToUTF8String(path));
     CHECK(std::filesystem::path{text} == path);
 }
+
+TEST_CASE("Data: Saves can be backed up and restored", "[common]") {
+    using namespace FrontendCommon::DataManager;
+    const auto folder = std::filesystem::temp_directory_path() / "rekka-save-backup-test";
+    std::filesystem::remove_all(folder);
+    const auto save = folder / "save";
+    const auto backups = folder / "backups";
+
+    CHECK_FALSE(BackupDir(save, backups));
+    CHECK(ListBackups(backups).empty());
+
+    WriteText(save / "slot" / "file.txt", "first");
+    const auto first = BackupDir(save, backups);
+    REQUIRE(first);
+    CHECK(ReadText(*first / "slot" / "file.txt") == "first");
+
+    WriteText(save / "slot" / "file.txt", "second");
+    WriteText(save / "slot" / "new.txt", "new");
+    std::filesystem::create_directories(backups / "half.unfinished");
+    REQUIRE(ListBackups(backups).size() == 1);
+
+    REQUIRE(RestoreDir(*first, save, backups));
+    CHECK(ReadText(save / "slot" / "file.txt") == "first");
+    CHECK_FALSE(std::filesystem::exists(save / "slot" / "new.txt"));
+
+    // What was there before the restore is not lost
+    const auto list = ListBackups(backups);
+    REQUIRE(list.size() == 2);
+    CHECK(ReadText(list[0] / "slot" / "file.txt") == "second");
+    CHECK(ReadText(list[1] / "slot" / "file.txt") == "first");
+
+    CHECK_FALSE(RestoreDir(folder / "missing", save, backups));
+    CHECK(ReadText(save / "slot" / "file.txt") == "first");
+    std::filesystem::remove_all(folder);
+}

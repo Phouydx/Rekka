@@ -192,8 +192,8 @@ std::unique_ptr<TranslationMap> InitializeTranslations(QObject* parent) {
               "of available video memory for performance.\nAggressive mode may impact performance "
               "of other applications such as recording software."));
     INSERT(Settings, rl_profile, tr("Performance profile"),
-           tr("<qt><b>Performance profile</b><br>Standard disables every RedLine override and "
-              "preserves existing behavior. RedLine Auto enables the default feature set "
+           tr("<qt><b>Performance profile</b><br>Standard disables every Rekka override and "
+              "preserves existing behavior. Rekka Auto enables the default feature set "
               "(RL-Reserve, RL-Flow, RL-Pace, RL-Forge, and expedited RL-Response) while leaving "
               "driver Low latency/Boost opt-in under Custom. Custom uses only the "
               "rows explicitly enabled or given a response mode.<br>Changes apply on the next "
@@ -231,7 +231,7 @@ std::unique_ptr<TranslationMap> InitializeTranslations(QObject* parent) {
     INSERT(Settings, rl_multicore, tr("Multi-core renderer (Vulkan, experimental)"),
            tr("Records graphics commands on several CPU cores when one core cannot keep up. The "
               "graphics card still receives everything in the original order. It helps only when "
-              "RL-Monitor names the Vulkan worker as the limit. Takes effect the next time a game "
+              "the Performance Monitor names the Vulkan worker as the limit. Takes effect the next time a game "
               "starts."));
     INSERT(Settings, rl_low_latency, tr("Ultra low latency"),
            tr("<qt><b>Ultra low latency</b><br>For fighting and rhythm games. Shows each frame as "
@@ -500,7 +500,7 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
     translations->insert({Settings::EnumMetadata<Settings::RLProfile>::Index(),
                           {
                               PAIR(RLProfile, Standard, tr("Standard")),
-                              PAIR(RLProfile, Automatic, tr("RedLine Auto")),
+                              PAIR(RLProfile, Automatic, tr("Rekka Auto")),
                               PAIR(RLProfile, Custom, tr("Custom")),
                           }});
     translations->insert({Settings::EnumMetadata<Settings::RLChoice>::Index(),
@@ -737,8 +737,8 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(MemoryLayout, Memory_4Gb, tr("4GB DRAM (Default)")),
                               PAIR(MemoryLayout, Memory_6Gb, tr("6GB DRAM")),
                               PAIR(MemoryLayout, Memory_8Gb, tr("8GB DRAM")),
-                              PAIR(MemoryLayout, Memory_10Gb, tr("10GB DRAM - RedLined")),
-                              PAIR(MemoryLayout, Memory_12Gb, tr("12GB DRAM - RedLined++")),
+                              PAIR(MemoryLayout, Memory_10Gb, tr("10GB DRAM")),
+                              PAIR(MemoryLayout, Memory_12Gb, tr("12GB DRAM")),
                           }});
     translations->insert({Settings::EnumMetadata<Settings::CpuCoreSelection>::Index(),
                           {

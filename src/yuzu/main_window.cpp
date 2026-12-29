@@ -1652,6 +1652,8 @@ void MainWindow::ConnectWidgetEvents() {
     connect(game_list, &GameList::GameChosen, this, &MainWindow::OnGameListLoadFile);
     connect(game_list, &GameList::OpenDirectory, this, &MainWindow::OnGameListOpenDirectory);
     connect(game_list, &GameList::OpenFolderRequested, this, &MainWindow::OnGameListOpenFolder);
+    connect(game_list, &GameList::BackupSaveRequested, this, &MainWindow::OnGameListBackupSave);
+    connect(game_list, &GameList::RestoreSaveRequested, this, &MainWindow::OnGameListRestoreSave);
     connect(game_list, &GameList::OpenTransferableShaderCacheRequested, this,
             [this](u64 program_id) { QtCommon::Path::OpenShaderCache(program_id, this); });
     connect(game_list, &GameList::RemoveInstalledEntryRequested, this,
@@ -1720,6 +1722,11 @@ void MainWindow::ConnectMenuEvents() {
     connect_menu(ui->action_Open_Mods_Page, &MainWindow::OnOpenModsPage);
     connect_menu(ui->action_Open_Quickstart_Guide, &MainWindow::OnOpenQuickstartGuide);
     connect_menu(ui->action_Open_FAQ, &MainWindow::OnOpenFAQ);
+    releases_action = new QAction(tr("Check for a New Version"), this);
+    ui->menu_Help->insertAction(ui->action_About, releases_action);
+    connect(releases_action, &QAction::triggered, this, [this] {
+        OpenURL(QUrl(QStringLiteral("https://github.com/Phouydx/Rekka/releases/latest")));
+    });
     connect_menu(ui->action_Restart, &MainWindow::OnRestartGame);
     connect_menu(ui->action_Configure, &MainWindow::OnConfigure);
     connect_menu(ui->action_Configure_Current_Game, &MainWindow::OnConfigurePerGame);
@@ -1730,7 +1737,7 @@ void MainWindow::ConnectMenuEvents() {
     connect_menu(ui->action_Show_Filter_Bar, &MainWindow::OnToggleFilterBar);
     connect_menu(ui->action_Show_Status_Bar, &MainWindow::OnToggleStatusBar);
     connect_menu(ui->action_Show_Performance_Overlay, &MainWindow::OnTogglePerfOverlay);
-    auto* monitor_action = ui->menu_View->addAction(tr("RL-Monitor"));
+    auto* monitor_action = ui->menu_View->addAction(tr("Performance Monitor"));
     monitor_action->setObjectName(QStringLiteral("actionRLMonitor"));
     connect_menu(monitor_action, [this] {
         if (!rl_monitor) {
@@ -2472,6 +2479,8 @@ void MainWindow::OnEmulationStopped() {
 
     // Disable status bar updates
     status_bar_update_timer.stop();
+    message_label->clear();
+    RL::video_memory_full = false;
     shader_building_label->setVisible(false);
     res_scale_label->setVisible(false);
     emu_speed_label->setVisible(false);
@@ -2558,12 +2567,9 @@ void MainWindow::OnGameListLoadFile(QString game_path, u64 program_id) {
     BootGame(game_path, params);
 }
 
-// TODO(crueter): Common profile selector
-void MainWindow::OnGameListOpenFolder(u64 program_id, GameListOpenTarget target,
-                                      const std::string& game_path) {
-    std::filesystem::path path;
-    QString open_target;
-
+/// The folder of the saves of a game, or nothing if no user was picked.
+static std::optional<std::filesystem::path> GetGameSavePath(u64 program_id,
+                                                            const std::string& game_path) {
     const auto [user_save_size, device_save_size] = [&game_path, &program_id] {
         const FileSys::PatchManager pm{program_id, QtCommon::system->GetFileSystemController(),
                                        QtCommon::system->GetContentProvider()};
@@ -2586,31 +2592,110 @@ void MainWindow::OnGameListOpenFolder(u64 program_id, GameListOpenTarget target,
 
     ASSERT_MSG(has_user_save != has_device_save, "Game uses both user and device savedata?");
 
+    const auto save_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::SaveDir);
+    const auto vfs_save_dir = QtCommon::vfs->OpenDirectory(Common::FS::PathToUTF8String(save_dir),
+                                                           FileSys::OpenMode::Read);
+    u128 user{}; // Device save data belongs to none
+    if (has_user_save) {
+        const auto user_id = GetProfileID();
+        if (!user_id) {
+            return std::nullopt;
+        }
+        user = user_id->AsU128();
+    }
+    return Common::FS::ConcatPathSafe(
+        save_dir, FileSys::SaveDataFactory::GetFullPath(
+                      {}, vfs_save_dir, FileSys::SaveDataSpaceId::User,
+                      FileSys::SaveDataType::Account, program_id, user, 0));
+}
+
+static std::filesystem::path GetSaveBackupsPath(const std::filesystem::path& save_path) {
+    const auto save_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::SaveDir);
+    return Common::FS::GetEdenPath(Common::FS::EdenPath::EdenDir) / "save_backups" /
+           save_path.lexically_relative(save_dir);
+}
+
+void MainWindow::OnGameListBackupSave(u64 program_id, const std::string& game_path) {
+    if (emulation_running) {
+        QMessageBox::information(this, tr("Back Up Save Data"),
+                                 tr("Stop the game first, as it may be writing to its saves."));
+        return;
+    }
+    const auto path = GetGameSavePath(program_id, game_path);
+    if (!path) {
+        return;
+    }
+    std::error_code ec;
+    if (!std::filesystem::is_directory(*path, ec) || std::filesystem::is_empty(*path, ec)) {
+        QMessageBox::information(this, tr("Back Up Save Data"),
+                                 tr("This game has no save data yet."));
+        return;
+    }
+    const auto backup =
+        FrontendCommon::DataManager::BackupDir(*path, GetSaveBackupsPath(*path));
+    if (!backup) {
+        QMessageBox::critical(this, tr("Back Up Save Data"),
+                              tr("The save data could not be copied. Is the drive full?"));
+        return;
+    }
+    QMessageBox::information(
+        this, tr("Back Up Save Data"),
+        tr("The save data was copied to:\n%1")
+            .arg(QString::fromStdString(Common::FS::PathToUTF8String(*backup))));
+}
+
+void MainWindow::OnGameListRestoreSave(u64 program_id, const std::string& game_path) {
+    if (emulation_running) {
+        QMessageBox::information(this, tr("Restore Save Data"),
+                                 tr("Stop the game first, as it may be writing to its saves."));
+        return;
+    }
+    const auto path = GetGameSavePath(program_id, game_path);
+    if (!path) {
+        return;
+    }
+    const auto backups_path = GetSaveBackupsPath(*path);
+    const auto backups = FrontendCommon::DataManager::ListBackups(backups_path);
+    if (backups.empty()) {
+        QMessageBox::information(this, tr("Restore Save Data"),
+                                 tr("There is no backup of the save data of this game."));
+        return;
+    }
+    QStringList names;
+    for (const auto& backup : backups) {
+        names << QString::fromStdString(Common::FS::PathToUTF8String(backup.filename()));
+    }
+    bool ok{};
+    const auto name = QInputDialog::getItem(
+        this, tr("Restore Save Data"),
+        tr("Which backup do you want to go back to?\nThe current save data is backed up first."),
+        names, 0, false, &ok);
+    const auto index = names.indexOf(name);
+    if (!ok || index < 0) {
+        return;
+    }
+    if (FrontendCommon::DataManager::RestoreDir(backups[index], *path, backups_path)) {
+        QMessageBox::information(this, tr("Restore Save Data"), tr("The save data was restored."));
+    } else {
+        QMessageBox::critical(
+            this, tr("Restore Save Data"),
+            tr("The backup could not be restored. The current save data was not changed."));
+    }
+}
+
+void MainWindow::OnGameListOpenFolder(u64 program_id, GameListOpenTarget target,
+                                      const std::string& game_path) {
+    std::filesystem::path path;
+    QString open_target;
+
     switch (target) {
     case GameListOpenTarget::SaveData: {
         open_target = tr("Save Data");
-        const auto save_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::SaveDir);
-        auto vfs_save_dir = QtCommon::vfs->OpenDirectory(Common::FS::PathToUTF8String(save_dir),
-                                                         FileSys::OpenMode::Read);
-
-        if (has_user_save) {
-            // User save data
-            const auto user_id = GetProfileID();
-            assert(user_id);
-
-            const auto user_save_data_path = FileSys::SaveDataFactory::GetFullPath(
-                {}, vfs_save_dir, FileSys::SaveDataSpaceId::User, FileSys::SaveDataType::Account,
-                program_id, user_id->AsU128(), 0);
-
-            path = Common::FS::ConcatPathSafe(save_dir, user_save_data_path);
-        } else {
-            // Device save data
-            const auto device_save_data_path = FileSys::SaveDataFactory::GetFullPath(
-                {}, vfs_save_dir, FileSys::SaveDataSpaceId::User, FileSys::SaveDataType::Account,
-                program_id, {}, 0);
-
-            path = Common::FS::ConcatPathSafe(save_dir, device_save_data_path);
+        const auto save_path = GetGameSavePath(program_id, game_path);
+        if (!save_path) {
+            return;
         }
+        path = *save_path;
 
         if (!Common::FS::CreateDirs(path)) {
             LOG_ERROR(Frontend, "Unable to create the directories for save data");
@@ -4712,6 +4797,11 @@ void MainWindow::UpdateStatusBar() {
     game_fps_label->setVisible(true);
     emu_frametime_label->setVisible(true);
     firmware_label->setVisible(false);
+
+    if (RL::video_memory_full.exchange(false)) {
+        message_label->setText(tr("Video memory is almost full. If the game stutters, lower the "
+                                  "resolution or use fewer texture mods."));
+    }
 }
 
 void MainWindow::UpdateGPUAccuracyButton() {
@@ -4968,6 +5058,7 @@ void MainWindow::ShowRekkaMoreMenu(const QPoint& global_pos) {
     connect(toggle_menubar, &QAction::triggered, this,
             [this](bool checked) { ui->menubar->setVisible(checked); });
     menu.addSeparator();
+    menu.addAction(releases_action);
     menu.addAction(ui->action_About);
     menu.addAction(ui->action_Eden_Dependencies);
     menu.addSeparator();
@@ -5049,8 +5140,8 @@ void MainWindow::BuildRekkaGameBar() {
     connect(settings_btn, &QPushButton::clicked, this, &MainWindow::OnConfigure);
 
     auto* monitor_btn =
-        make_btn(tr("RL-Monitor"), QStringLiteral("RekkaBarButton"),
-                 tr("Open RL-Monitor frame-time, latency, and VRAM graph"));
+        make_btn(tr("Monitor"), QStringLiteral("RekkaBarButton"),
+                 tr("Performance Monitor: frame time, latency and video memory"));
     connect(monitor_btn, &QPushButton::clicked, this, [this] {
         if (!rl_monitor) {
             rl_monitor = new RLMonitor(this);

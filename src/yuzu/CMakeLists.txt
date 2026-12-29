@@ -255,6 +255,10 @@ add_executable(yuzu
 
 set_target_properties(yuzu PROPERTIES OUTPUT_NAME "eden")
 
+target_sources(yuzu PRIVATE
+    crash_report.cpp
+    crash_report.h)
+
 if (YUZU_CRASH_DUMPS)
     target_sources(yuzu PRIVATE
         breakpad.cpp

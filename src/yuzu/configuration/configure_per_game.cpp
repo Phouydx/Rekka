@@ -240,7 +240,7 @@ void ConfigurePerGame::BuildLayout() {
     nav_layout->addSpacing(8);
 
     const std::array<QString, 9> labels = {
-        tr("Overview"),   tr("Add-Ons"),  tr("Graphics"), tr("Graphics-RL"), tr("Adv. Graphics"),
+        tr("Overview"),   tr("Add-Ons"),  tr("Graphics"), tr("Rekka Graphics"), tr("Adv. Graphics"),
         tr("Audio"),      tr("System"),   tr("Controls"), tr("Network"),
     };
 
@@ -281,8 +281,8 @@ void ConfigurePerGame::BuildLayout() {
 
     // 3: Graphics-RL
     content_stack->addWidget(WrapCategoryPage(
-        tr("Graphics-RL"),
-        tr("Per-game RedLine overrides, Frame Generation, and low-latency settings."),
+        tr("Rekka Graphics"),
+        tr("Per-game performance profile, frame generation and low-latency settings."),
         graphics_advanced_tab->RedLinePage()));
 
     // 4: Adv. Graphics (Advanced + Extensions)

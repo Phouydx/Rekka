@@ -196,7 +196,7 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
     auto& normal_layout = *ui->normal_target->layout();
 
     redline_page = new QWidget(this);
-    redline_page->setAccessibleName(tr("Graphics-RL"));
+    redline_page->setAccessibleName(tr("Rekka Graphics"));
     auto* page_layout = new QVBoxLayout(redline_page);
 
     // A map will sort the data for us
@@ -243,10 +243,10 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
     }
 
     if (!redline_hold.empty()) {
-        auto* redline_group = new QGroupBox(tr("RedLine"), redline_page);
+        auto* redline_group = new QGroupBox(tr("Performance"), redline_page);
         auto* redline_layout = new QVBoxLayout(redline_group);
         auto* warning = new QLabel(
-            tr("All RedLine features are in beta and are extremely experimental."), redline_group);
+            tr("These features are in beta and are extremely experimental."), redline_group);
         warning->setWordWrap(true);
         redline_layout->addWidget(warning);
         for (const auto& [id, widget] : redline_hold) {
@@ -267,7 +267,7 @@ void ConfigureGraphicsAdvanced::Setup(const ConfigurationShared::Builder& builde
             ConnectRedLine(redline_hold, redline_group);
         }
         if (auto* monitor_action = FindRLMonitorAction()) {
-            auto* open_monitor = new QPushButton(tr("Open RL-Monitor"), redline_group);
+            auto* open_monitor = new QPushButton(tr("Open Performance Monitor"), redline_group);
             redline_layout->addWidget(open_monitor);
             QObject::connect(open_monitor, &QPushButton::clicked, redline_group,
                              [monitor_action] { monitor_action->trigger(); });
@@ -299,7 +299,7 @@ void ConfigureGraphicsAdvanced::changeEvent(QEvent* event) {
 void ConfigureGraphicsAdvanced::RetranslateUI() {
     ui->retranslateUi(this);
     if (redline_page) {
-        redline_page->setAccessibleName(tr("Graphics-RL"));
+        redline_page->setAccessibleName(tr("Rekka Graphics"));
     }
 }
 
