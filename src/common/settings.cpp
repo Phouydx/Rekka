@@ -14,8 +14,10 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <string_view>
 #include <type_traits>
+#include <utility>
 #include <deque>
 #include <fmt/core.h>
 
@@ -402,13 +404,23 @@ u16 SpeedLimit() {
     return 100;
 }
 
+/// The saved choice, while a hotkey has replaced it.
+static std::optional<bool> speed_limit_choice;
+
+static void ReplaceSpeedLimit(bool limited) {
+    if (!speed_limit_choice) {
+        speed_limit_choice = values.use_speed_limit.GetValue();
+    }
+    values.use_speed_limit.SetValue(limited);
+}
+
 void SetSpeedMode(const SpeedMode& mode) {
     values.current_speed_mode.SetValue(mode);
 
     switch (mode) {
     case SpeedMode::Turbo:
     case SpeedMode::Slow:
-        values.use_speed_limit.SetValue(true);
+        ReplaceSpeedLimit(true);
         break;
     case SpeedMode::Standard:
     default:
@@ -417,7 +429,7 @@ void SetSpeedMode(const SpeedMode& mode) {
 }
 
 void ToggleStandardMode() {
-    values.use_speed_limit.SetValue(!values.use_speed_limit.GetValue());
+    ReplaceSpeedLimit(!values.use_speed_limit.GetValue());
     SetSpeedMode(SpeedMode::Standard);
 }
 
@@ -433,6 +445,13 @@ void ToggleSlowMode() {
         SetSpeedMode(SpeedMode::Slow);
     else
         SetSpeedMode(SpeedMode::Standard);
+}
+
+void EndSpeedMode() {
+    if (const auto choice = std::exchange(speed_limit_choice, std::nullopt)) {
+        values.use_speed_limit.SetValue(*choice);
+    }
+    values.current_speed_mode.SetValue(SpeedMode::Standard);
 }
 
 } // namespace Settings

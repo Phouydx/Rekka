@@ -936,6 +936,8 @@ void SetSpeedMode(const SpeedMode &mode);
 void ToggleStandardMode();
 void ToggleTurboMode();
 void ToggleSlowMode();
+/// Undoes what the hotkeys changed, once the game they were for has stopped.
+void EndSpeedMode();
 
 std::string GetTimeZoneString(TimeZone time_zone);
 
