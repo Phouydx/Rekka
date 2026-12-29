@@ -34,6 +34,11 @@ std::vector<u8> CompressDataZSTDDefault(const u8* source, std::size_t source_siz
 std::vector<u8> DecompressDataZSTD(std::span<const u8> compressed) {
     const std::size_t decompressed_size =
         ZSTD_getFrameContentSize(compressed.data(), compressed.size());
+    // Also catches the values for an unknown size and for an error
+    constexpr std::size_t MaxSize = 256 * 1024 * 1024;
+    if (decompressed_size > MaxSize) {
+        return {};
+    }
     std::vector<u8> decompressed(decompressed_size);
 
     const std::size_t uncompressed_result_size = ZSTD_decompress(

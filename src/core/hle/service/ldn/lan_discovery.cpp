@@ -478,6 +478,15 @@ void LANDiscovery::SendPacket(const Network::LDNPacket& packet) {
 
 void LANDiscovery::ReceivePacket(const Network::LDNPacket& packet) {
     std::scoped_lock lock{packet_mutex};
+    // The data comes from the other players
+    const auto read = [&packet](auto& info) {
+        if (packet.data.size() < sizeof(info)) {
+            LOG_ERROR(Service_LDN, "Ignoring a packet that is too short");
+            return false;
+        }
+        std::memcpy(&info, packet.data.data(), sizeof(info));
+        return true;
+    };
     switch (packet.type) {
     case Network::LDNPacketType::Scan: {
         LOG_INFO(Frontend, "Scan packet received!");
@@ -491,7 +500,9 @@ void LANDiscovery::ReceivePacket(const Network::LDNPacket& packet) {
         LOG_INFO(Frontend, "ScanResp packet received!");
 
         NetworkInfo info{};
-        std::memcpy(&info, packet.data.data(), sizeof(NetworkInfo));
+        if (!read(info)) {
+            break;
+        }
         scan_results.insert({info.common.bssid, info});
 
         break;
@@ -500,7 +511,9 @@ void LANDiscovery::ReceivePacket(const Network::LDNPacket& packet) {
         LOG_INFO(Frontend, "Connect packet received!");
 
         NodeInfo info{};
-        std::memcpy(&info, packet.data.data(), sizeof(NodeInfo));
+        if (!read(info)) {
+            break;
+        }
 
         connected_clients.push_back(packet.local_ip);
 
@@ -524,7 +537,9 @@ void LANDiscovery::ReceivePacket(const Network::LDNPacket& packet) {
             connected_clients.end());
 
         NodeInfo info{};
-        std::memcpy(&info, packet.data.data(), sizeof(NodeInfo));
+        if (!read(info)) {
+            break;
+        }
 
         for (LanStation& station : stations) {
             if (station.status == NodeStatus::Connected &&
@@ -545,7 +560,9 @@ void LANDiscovery::ReceivePacket(const Network::LDNPacket& packet) {
         if (state == State::StationOpened || state == State::StationConnected) {
             LOG_INFO(Frontend, "SyncNetwork packet received!");
             NetworkInfo info{};
-            std::memcpy(&info, packet.data.data(), sizeof(NetworkInfo));
+            if (!read(info)) {
+                break;
+            }
 
             OnSyncNetwork(info);
         } else {

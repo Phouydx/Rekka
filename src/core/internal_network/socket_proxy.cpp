@@ -164,10 +164,7 @@ std::pair<s32, Errno> ProxySocket::ReceivePacket(int flags, std::span<u8> messag
             }
             return {-1, Errno::MSGSIZE};
         } else if (protocol == Protocol::TCP) {
-            std::vector<u8> numArray(packet.data.size() - max_length);
-            std::copy(packet.data.begin() + max_length, packet.data.end(),
-                      std::back_inserter(numArray));
-            packet.data = numArray;
+            packet.data.erase(packet.data.begin(), packet.data.begin() + max_length);
         }
     } else {
         read_bytes = packet.data.size();

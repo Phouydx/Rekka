@@ -26,6 +26,7 @@ add_executable(tests
     core/core_timing.cpp
     core/internal_network/network.cpp
     common/mod_install.cpp
+    network/packet.cpp
     core/stop_restart.cpp
     video_core/effect_chain.cpp
     video_core/effect_library.cpp
@@ -41,7 +42,7 @@ add_executable(tests
 
 create_target_directory_groups(tests)
 
-target_link_libraries(tests PRIVATE common core frontend_common input_common video_core)
+target_link_libraries(tests PRIVATE common core frontend_common input_common network video_core enet::enet)
 target_link_libraries(tests PRIVATE ${PLATFORM_LIBRARIES} Catch2::Catch2WithMain Threads::Threads)
 
 if (MSVC)

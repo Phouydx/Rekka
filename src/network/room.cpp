@@ -107,6 +107,11 @@ public:
     bool HasModPermission(const ENetPeer* client) const;
 
     /**
+     * Returns whether a client has been let into the room.
+     */
+    bool IsMember(const ENetPeer* client) const;
+
+    /**
      * Sends a ID_ROOM_IS_FULL message telling the client that the room is full.
      */
     void SendRoomIsFull(ENetPeer* client);
@@ -243,6 +248,10 @@ void Room::RoomImpl::StartLoop() {
             if (enet_host_service(server, &event, 5) > 0) {
                 switch (event.type) {
                 case ENET_EVENT_TYPE_RECEIVE:
+                    if (event.packet->dataLength == 0) {
+                        enet_packet_destroy(event.packet);
+                        break;
+                    }
                     switch (event.packet->data[0]) {
                     case IdJoinRequest:
                         HandleJoinRequest(&event);
@@ -590,6 +599,12 @@ bool Room::RoomImpl::HasModPermission(const ENetPeer* client) const {
     return false;
 }
 
+bool Room::RoomImpl::IsMember(const ENetPeer* client) const {
+    std::lock_guard lock(member_mutex);
+    return std::ranges::any_of(members,
+                               [client](const auto& member) { return member.peer == client; });
+}
+
 void Room::RoomImpl::SendNameCollision(ENetPeer* client) {
     Packet packet;
     packet.Write(static_cast<u8>(IdNameCollision));
@@ -832,8 +847,11 @@ void Room::RoomImpl::HandleProxyPacket(const ENetEvent* event) {
 
     in_packet.IgnoreBytes(sizeof(u8)); // Protocol
 
-    bool broadcast;
+    bool broadcast{};
     in_packet.Read(broadcast); // Broadcast
+    if (!in_packet || !IsMember(event->peer)) {
+        return;
+    }
 
     Packet out_packet;
     out_packet.Append(event->packet->data, event->packet->dataLength);
@@ -886,8 +904,11 @@ void Room::RoomImpl::HandleLdnPacket(const ENetEvent* event) {
     IPv4Address remote_ip;
     in_packet.Read(remote_ip); // Remote IP
 
-    bool broadcast;
+    bool broadcast{};
     in_packet.Read(broadcast); // Broadcast
+    if (!in_packet || !IsMember(event->peer)) {
+        return;
+    }
 
     Packet out_packet;
     out_packet.Append(event->packet->data, event->packet->dataLength);

@@ -121,6 +121,11 @@ Packet& Packet::Read(std::vector<T>& out_data) {
     // First extract the size
     u32 size = 0;
     Read(size);
+    out_data.clear();
+    // Every element takes a byte or more, so a larger size cannot be true
+    if (!CheckSize(size)) {
+        return *this;
+    }
     out_data.resize(size);
 
     // Then extract the data

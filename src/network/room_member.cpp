@@ -168,6 +168,10 @@ void RoomMember::RoomMemberImpl::StartLoop() {
             if (enet_host_service(client, &event, 5) > 0) {
                 switch (event.type) {
                 case ENET_EVENT_TYPE_RECEIVE:
+                    if (event.packet->dataLength == 0) {
+                        enet_packet_destroy(event.packet);
+                        break;
+                    }
                     switch (event.packet->data[0]) {
                     case IdProxyPacket:
                         HandleProxyPackets(&event);
@@ -312,8 +316,12 @@ void RoomMember::RoomMemberImpl::HandleRoomInformationPacket(const ENetEvent* ev
     room_information.preferred_game = info.preferred_game;
     room_information.host_username = info.host_username;
 
-    u32 num_members;
+    u32 num_members{};
     packet.Read(num_members);
+    if (!packet || num_members > event->packet->dataLength) {
+        LOG_ERROR(Network, "Ignoring invalid room information");
+        return;
+    }
     member_information.resize(num_members);
 
     for (auto& member : member_information) {
@@ -374,6 +382,9 @@ void RoomMember::RoomMemberImpl::HandleProxyPackets(const ENetEvent* event) {
 
     packet.Read(proxy_packet.broadcast);
     packet.Read(proxy_packet.data);
+    if (!packet) {
+        return;
+    }
 
     Invoke<ProxyPacket>(proxy_packet);
 }
@@ -395,6 +406,9 @@ void RoomMember::RoomMemberImpl::HandleLdnPackets(const ENetEvent* event) {
     packet.Read(ldn_packet.broadcast);
 
     packet.Read(ldn_packet.data);
+    if (!packet) {
+        return;
+    }
 
     Invoke<LDNPacket>(ldn_packet);
 }
