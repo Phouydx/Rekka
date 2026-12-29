@@ -84,6 +84,7 @@ private:
     Settings::ScalingFilter scaling_filter{};
     std::unique_ptr<WindowAdaptPass> window_adapt{};
     std::list<Layer> layers{};
+    VkExtent2D layer_size{}; ///< Size of the game picture that the layers were made for
 };
 
 } // namespace Vulkan

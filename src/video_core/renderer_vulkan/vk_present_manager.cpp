@@ -483,7 +483,16 @@ void PresentManager::PresentThread(std::stop_token token) {
             // before the queue lock goes out of scope. This way the swapchain
             // lock in WaitPresent is guaranteed to occur after here.
             std::exchange(lock, std::unique_lock{swapchain_mutex});
-            if (use_motion) {
+            const bool with_motion = use_motion && MotionLimit() > 1;
+            if (std::exchange(motion_presents, with_motion) != with_motion) {
+                // Both ways use the semaphores of the swapchain, and wait for them differently.
+                std::scoped_lock submit_lock{scheduler.submit_mutex};
+                void(device.GetLogical().WaitIdle());
+                if (motion) {
+                    motion->Reset();
+                }
+            }
+            if (with_motion) {
                 PresentWithMotion(frame);
             } else {
                 CopyToSwapchain(frame);

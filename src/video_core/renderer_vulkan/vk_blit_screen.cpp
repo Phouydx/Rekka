@@ -126,7 +126,10 @@ void BlitScreen::DrawToFrame(RasterizerVulkan& rasterizer, Frame* frame,
         .height = layout.screen.GetHeight(),
     };
 
-    if (layers.size() != framebuffers.size()) {
+    // The picture can change its shape without the window doing so, with another aspect ratio.
+    if (layers.size() != framebuffers.size() || layer_size.width != window_size.width ||
+        layer_size.height != window_size.height) {
+        layer_size = window_size;
         layers.clear();
         for (size_t i = 0; i < framebuffers.size(); ++i) {
             layers.emplace_back(device, memory_allocator, scheduler, device_memory, image_count,

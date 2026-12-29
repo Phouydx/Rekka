@@ -400,6 +400,11 @@ TEST_CASE("RL-Motion: can be switched on and off during a game", "[.][present]")
         Settings::values.rl_motion.SetValue(Settings::RLMotionMode::Off);
         presenter.Play(30.0, 5, 960, 540);
         CHECK(presenter.Play(30.0, 30, 960, 540).drawn == 0);
+        // The frame pacing setting counts again.
+        const auto pacing = Settings::values.frame_pacing_mode.GetValue();
+        Settings::values.frame_pacing_mode.SetValue(Settings::FramePacingMode::Target_30);
+        CHECK(presenter.Play(120.0, 60, 960, 540).seconds > 1.5);
+        Settings::values.frame_pacing_mode.SetValue(pacing);
         Settings::values.rl_motion.SetValue(Settings::RLMotionMode::Double);
         presenter.Play(30.0, 5, 960, 540);
         CHECK(presenter.Play(30.0, 60, 960, 540).drawn > 45);

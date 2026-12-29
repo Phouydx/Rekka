@@ -165,6 +165,7 @@ private:
 
     // RL-Motion. Only used by the present thread.
     std::atomic<bool> use_motion{}; ///< Stays on once it was needed
+    bool motion_presents{};         ///< Which of the two ways showed the last frame
     bool motion_frame_waited{};
     RLMotionClock motion_clock;
     RLMotionBacklog motion_backlog;
