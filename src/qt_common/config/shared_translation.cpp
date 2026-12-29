@@ -414,21 +414,28 @@ std::unique_ptr<TranslationMap> InitializeTranslations(QObject* parent) {
     INSERT(UISettings, pause_when_in_background, tr("Pause when not in focus"),
            tr("Pauses emulation when focusing on other windows."));
     INSERT(UISettings, confirm_before_stopping, tr("Confirm before stopping emulation"),
-           tr("Overrides prompts asking to confirm stopping the emulation.\nEnabling "
-              "it bypasses such prompts and directly exits the emulation."));
+           tr("When Rekka asks before it stops a game.\n\"Never ask\" stops the game "
+              "directly."));
     INSERT(UISettings, hide_mouse, tr("Hide mouse on inactivity"),
            tr("Hides the mouse after 2.5s of inactivity."));
     INSERT(UISettings, controller_applet_disabled, tr("Disable controller applet"),
            tr("Forcibly disables the use of the controller applet in emulated programs.\n"
               "When a program attempts to open the controller applet, it is immediately closed."));
+    // A setting without a label is not shown
+#ifdef ENABLE_UPDATE_CHECKER
     INSERT(UISettings, check_for_updates, tr("Check for updates"),
            tr("Whether or not to check for updates upon startup."));
+#else
+    INSERT(UISettings, check_for_updates, QString(), QString());
+#endif
 
     // Linux
-    INSERT(UISettings, enable_gamemode, tr("Enable Gamemode"), QString());
 #ifdef __unix__
+    INSERT(UISettings, enable_gamemode, tr("Enable Gamemode"), QString());
     INSERT(UISettings, gui_force_x11, tr("Force X11 as Graphics Backend"), QString());
     INSERT(UISettings, gui_hide_backend_warning, QString(), QString());
+#else
+    INSERT(UISettings, enable_gamemode, QString(), QString());
 #endif
 
     // Ui Debugging

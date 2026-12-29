@@ -2059,7 +2059,7 @@ bool MainWindow::LoadROM(const QString& filename, Service::AM::FrontendAppletPar
                "outdated format that has been superseded by others such as NCA, NAX, XCI, or "
                "NSP. Deconstructed ROM directories lack icons, metadata, and update "
                "support.<br>For an explanation of the various Switch formats Rekka supports, "
-               "out our user handbook. This message will not be shown again."));
+               "check out our user handbook. This message will not be shown again."));
     }
 
     if (result != Core::SystemResultStatus::Success) {
@@ -2076,7 +2076,7 @@ bool MainWindow::LoadROM(const QString& filename, Service::AM::FrontendAppletPar
                    "This is usually caused by outdated GPU drivers, including integrated ones. "
                    "Please see the log for more details. "
                    "For more information on accessing the log, please see the following page: "
-                   "<a href='https://yuzu-mirror.github.io/help/reference/log-files/'>"
+                   "<a href='https://github.com/Phouydx/Rekka/blob/main/docs/user/HowToAccessLogs.md'>"
                    "How to Upload the Log File</a>. "));
             break;
         default:
@@ -2090,7 +2090,7 @@ bool MainWindow::LoadROM(const QString& filename, Service::AM::FrontendAppletPar
                     tr("Error while loading ROM! %1", "%1 signifies a numeric error code.")
                         .arg(QString::fromStdString(error_code));
                 const auto description =
-                    tr("%1<br>Please redump your files or ask on Discord/Stoat for help.",
+                    tr("%1<br>Please dump the game again and check that the firmware and keys are installed.",
                        "%1 signifies an error string.")
                         .arg(QString::fromStdString(
                             GetResultStatusString(static_cast<Loader::ResultStatus>(error_id))));
@@ -3655,11 +3655,11 @@ void MainWindow::OnOpenModsPage() {
 }
 
 void MainWindow::OnOpenQuickstartGuide() {
-    OpenURL(QUrl(QStringLiteral("https://yuzu-mirror.github.io/help/quickstart/")));
+    OpenURL(QUrl(QStringLiteral("https://github.com/Phouydx/Rekka/blob/main/docs/user/QuickStart.md")));
 }
 
 void MainWindow::OnOpenFAQ() {
-    OpenURL(QUrl(QStringLiteral("https://yuzu-mirror.github.io/help")));
+    OpenURL(QUrl(QStringLiteral("https://github.com/Phouydx/Rekka/blob/main/docs/user/README.md")));
 }
 
 void MainWindow::ToggleFullscreen() {

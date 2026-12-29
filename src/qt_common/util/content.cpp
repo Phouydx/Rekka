@@ -28,7 +28,7 @@ bool CheckGameFirmware(u64 program_id) {
         auto result = QtCommon::Frontend::Warning(
             tr("Game Requires Firmware"),
             tr("The game you are trying to launch requires firmware to boot or to get past the "
-               "opening menu. Please <a href='https://yuzu-mirror.github.io/help/quickstart'>"
+               "opening menu. Please <a href='https://github.com/Phouydx/Rekka/blob/main/docs/user/QuickStart.md'>"
                "dump and install firmware</a>, or press \"OK\" to launch anyways."),
             QtCommon::Frontend::Ok | QtCommon::Frontend::Cancel);
 
@@ -335,7 +335,7 @@ void FixProfiles() {
            "delete all orphaned profiles, and move your copied contents to the good "
            "profile.<br><br>"
            "Still confused? See the <a "
-           "href='https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/"
+           "href='https://github.com/Phouydx/Rekka/blob/main/docs/user/"
            "Orphaned.md'>help page</a>.<br>")
             .arg(qorphaned, qgood));
 
