@@ -150,8 +150,8 @@ bool MakeShortcutIcoPath(const u64 program_id, const std::string_view game_file_
     }
 
     // Create icon file path
-    out_icon_path /= (program_id == 0 ? fmt::format("eden-{}.{}", game_file_name, ico_extension)
-                                      : fmt::format("eden-{:016X}.{}", program_id, ico_extension));
+    out_icon_path /= (program_id == 0 ? fmt::format("rekka-{}.{}", game_file_name, ico_extension)
+                                      : fmt::format("rekka-{:016X}.{}", program_id, ico_extension));
     return true;
 }
 

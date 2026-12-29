@@ -206,8 +206,8 @@ notes. Other platforms follow upstream Eden's build instructions in [docs/](docs
 ## Issues and Contributing
 
 Report bugs on the [issue tracker](https://github.com/Phouydx/Rekka/issues) with your Rekka build,
-CPU/GPU model, graphics driver version, and log file (`user\log\eden_log.txt` or
-`%APPDATA%\eden\log\eden_log.txt`). For code contributions, see [CONTRIBUTING.md](CONTRIBUTING.md).
+CPU/GPU model, graphics driver version, and log file (`user\log\rekka_log.txt` or
+`%APPDATA%\eden\log\rekka_log.txt`). For code contributions, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
