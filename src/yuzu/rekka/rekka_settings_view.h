@@ -66,6 +66,9 @@ public:
     void SyncFromSettings();
     void ApplyAllChanges();
     void SetCategoryIndex(int index);
+    int CurrentCategory() const {
+        return current_category;
+    }
 
 signals:
     void SettingsApplied();
@@ -86,6 +89,9 @@ private:
     void RefreshPerformanceVisibility();
     void ApplyPerformanceToSettings();
     void ApplyLegacyTabs();
+    /// Saves what was changed on the open page and removes the page, so that the next one starts
+    /// with the values of that moment. Several pages show the same settings.
+    void CommitOpenPage();
     bool IsRuntimeLocked() const;
     void RebuildPerformanceFilter();
 
@@ -121,6 +127,7 @@ private:
     QWidget* target_fps_row = nullptr;
     QWidget* target_fps_divider = nullptr;
 
+    std::vector<QWidget*> perf_headers;
     std::vector<QWidget*> perf_rows;
     std::vector<QWidget*> perf_dividers;
     std::vector<QString> perf_row_titles;

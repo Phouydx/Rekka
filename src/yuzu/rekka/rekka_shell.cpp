@@ -423,9 +423,8 @@ void RekkaShell::ShowLibraryPage() {
 void RekkaShell::ShowSettingsPage(int category_index) {
     if (settings_view != nullptr) {
         settings_view->SyncFromSettings();
-        if (category_index >= 0) {
-            settings_view->SetCategoryIndex(category_index);
-        }
+        settings_view->SetCategoryIndex(category_index >= 0 ? category_index
+                                                            : settings_view->CurrentCategory());
     }
 
     if (content_stack != nullptr) {

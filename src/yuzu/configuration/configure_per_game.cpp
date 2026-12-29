@@ -401,6 +401,7 @@ void ConfigurePerGame::BuildLayout() {
         QPushButton#RekkaCategoryButton {
             text-align: left;
             padding: 0 14px;
+            min-height: 34px;
             min-width: 0px;
             border: none;
             border-left: 3px solid transparent;

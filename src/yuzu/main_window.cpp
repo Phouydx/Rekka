@@ -5446,6 +5446,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     game_list->UnloadController();
 
     // Shutdown session if the emu thread is active...
+    restart_pending = false;
     if (emu_thread != nullptr) {
         ShutdownGame();
     }

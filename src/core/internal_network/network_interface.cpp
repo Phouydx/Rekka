@@ -223,8 +223,12 @@ std::vector<Network::NetworkInterface> GetAvailableNetworkInterfaces() {
 std::optional<Network::NetworkInterface> GetSelectedNetworkInterface() {
     auto const& sel_if = Settings::values.network_interface.GetValue();
     if (auto const ifaces = Network::GetAvailableNetworkInterfaces(); ifaces.size() > 0) {
-        if (sel_if.empty())
-            return ifaces[0];
+        if (sel_if.empty()) {
+            // A virtual adapter without a way out of its own network can come first.
+            const auto routed = std::ranges::find_if(
+                ifaces, [](const auto& iface) { return iface.gateway.s_addr != 0; });
+            return routed != ifaces.end() ? *routed : ifaces[0];
+        }
         if (auto const res = std::ranges::find_if(ifaces, [&sel_if](const auto& iface) {
             return iface.name == sel_if;
         }); res != ifaces.end())

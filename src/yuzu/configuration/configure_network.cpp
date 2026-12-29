@@ -14,15 +14,19 @@
 ConfigureNetwork::ConfigureNetwork(const Core::System& system_, QWidget* parent)
     : QWidget(parent), ui(std::make_unique<Ui::ConfigureNetwork>()), system{system_} {
     ui->setupUi(this);
-    for (const auto& iface : Network::GetAvailableNetworkInterfaces())
-        ui->network_interface->addItem(QString::fromStdString(iface.name));
+    ui->network_interface->addItem(tr("Automatic"), QString{});
+    for (const auto& iface : Network::GetAvailableNetworkInterfaces()) {
+        const auto name = QString::fromStdString(iface.name);
+        ui->network_interface->addItem(name, name);
+    }
     this->SetConfiguration();
 }
 
 ConfigureNetwork::~ConfigureNetwork() = default;
 
 void ConfigureNetwork::ApplyConfiguration() {
-    Settings::values.network_interface = ui->network_interface->currentText().toStdString();
+    Settings::values.network_interface =
+        ui->network_interface->currentData().toString().toStdString();
     Settings::values.airplane_mode = ui->airplane_mode->isChecked();
 }
 
@@ -40,9 +44,15 @@ void ConfigureNetwork::RetranslateUI() {
 
 void ConfigureNetwork::SetConfiguration() {
     const bool runtime_lock = !system.IsPoweredOn();
-    auto const network_interface = Settings::values.network_interface.GetValue();
+    auto const network_interface =
+        QString::fromStdString(Settings::values.network_interface.GetValue());
     auto const airplane_mode = Settings::values.airplane_mode.GetValue();
-    ui->network_interface->setCurrentText(QString::fromStdString(network_interface));
+    if (ui->network_interface->findData(network_interface) < 0) {
+        // Keep the choice while the adapter is unplugged.
+        ui->network_interface->addItem(tr("%1 (not connected)").arg(network_interface),
+                                       network_interface);
+    }
+    ui->network_interface->setCurrentIndex(ui->network_interface->findData(network_interface));
     ui->network_interface->setEnabled(runtime_lock);
     ui->airplane_mode->setChecked(airplane_mode);
 }

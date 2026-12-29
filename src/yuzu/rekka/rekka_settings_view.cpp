@@ -6,6 +6,8 @@
 #include "yuzu/configuration/shared_widget.h"
 #include "yuzu/rekka/rekka_widgets.h"
 
+#include <array>
+
 #include <QComboBox>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -73,7 +75,7 @@ SettingsView::SettingsView(Core::System& system_, HotkeyRegistry& registry_,
             background: #16181c;
             border-right: 1px solid #23262e;
         }
-        QStackedWidget#RekkaSettingsContent {
+        QStackedWidget#RekkaSettingsContent, QWidget#RekkaSettingsPage {
             background: #1c1f24;
         }
         QLineEdit#RekkaSearchInput {
@@ -91,6 +93,7 @@ SettingsView::SettingsView(Core::System& system_, HotkeyRegistry& registry_,
             text-align: left;
             padding: 0 14px;
             min-width: 0px;
+            min-height: 34px;
             border: none;
             border-left: 3px solid transparent;
             border-radius: 7px;
@@ -102,6 +105,10 @@ SettingsView::SettingsView(Core::System& system_, HotkeyRegistry& registry_,
         QPushButton#RekkaCategoryButton:hover {
             background: #20232a;
             color: #eceff4;
+        }
+        QPushButton#RekkaCategoryButton:focus {
+            background: #282c34;
+            color: #ffffff;
         }
         QPushButton#RekkaCategoryButton:checked {
             background: #2f1b1e;
@@ -253,6 +260,14 @@ void SettingsView::BuildNavColumn() {
     nav_layout->addStretch(1);
 
     connect(search_input, &QLineEdit::textChanged, this, &SettingsView::RebuildPerformanceFilter);
+    connect(search_input, &QLineEdit::returnPressed, this, [this] {
+        for (int i = 0; i < static_cast<int>(category_buttons.size()); ++i) {
+            if (!category_buttons[i]->isHidden()) {
+                SetCategoryIndex(i);
+                return;
+            }
+        }
+    });
 }
 
 void SettingsView::BuildContentStack() {
@@ -296,8 +311,10 @@ QWidget* SettingsView::BuildPerformancePage() {
     auto add_section = [&](const QString& name, int top_margin) {
         auto* header = new QLabel(name, container);
         header->setObjectName(QStringLiteral("RekkaSectionHeader"));
-        header->setContentsMargins(0, top_margin, 0, 6);
+        container_layout->addSpacing(top_margin);
         container_layout->addWidget(header);
+        container_layout->addSpacing(6);
+        perf_headers.push_back(header);
     };
 
     auto add_row = [&](const QString& row_title, const QString& desc, QWidget* control,
@@ -332,6 +349,8 @@ QWidget* SettingsView::BuildPerformancePage() {
         line->setStyleSheet(QStringLiteral("background: #282c34; border: none;"));
         container_layout->addWidget(line);
 
+        control->setAccessibleName(row_title);
+        control->setAccessibleDescription(desc);
         perf_rows.push_back(row);
         perf_dividers.push_back(line);
         perf_row_titles.push_back(row_title);
@@ -347,7 +366,7 @@ QWidget* SettingsView::BuildPerformancePage() {
     add_section(tr("Profile"), 22);
     profile_segmented =
         new RekkaUI::SegmentedControl({tr("Quality"), tr("Balanced"), tr("Speed")}, container);
-    add_row(tr("Performance profile"), tr("Sets the options below in one go."), profile_segmented);
+    add_row(tr("Performance profile"), tr("How closely the graphics chip is imitated. Quality is the most exact, Speed the fastest."), profile_segmented);
 
     // ---- Smoothness section ----
     add_section(tr("Smoothness"), 24);
@@ -621,20 +640,16 @@ void SettingsView::SyncFromSettings() {
 
     {
         QSignalBlocker blocker_speed(speed_limit_combo);
-        if (!Settings::values.use_speed_limit.GetValue()) {
-            speed_limit_combo->setCurrentIndex(4);
-        } else {
-            const auto limit = Settings::values.speed_limit.GetValue();
-            int idx = 0;
-            if (limit == 120) {
-                idx = 1;
-            } else if (limit == 150) {
-                idx = 2;
-            } else if (limit == 200) {
-                idx = 3;
-            }
-            speed_limit_combo->setCurrentIndex(idx);
+        const int limit = Settings::values.use_speed_limit.GetValue()
+                              ? static_cast<int>(Settings::values.speed_limit.GetValue())
+                              : -1;
+        int index = speed_limit_combo->findData(limit);
+        if (index < 0) {
+            // Any other percentage can be set on the General page and with hotkeys.
+            index = speed_limit_combo->count();
+            speed_limit_combo->addItem(tr("%1%").arg(limit), limit);
         }
+        speed_limit_combo->setCurrentIndex(index);
     }
 
     const bool locked = IsRuntimeLocked();
@@ -731,21 +746,46 @@ void SettingsView::RebuildPerformanceFilter() {
     const QString text = search_input->text().trimmed();
     const bool filtering = !text.isEmpty();
 
+    bool any_row = false;
     for (size_t i = 0; i < perf_rows.size(); ++i) {
         const bool match = !filtering ||
                            perf_row_titles[i].contains(text, Qt::CaseInsensitive) ||
                            perf_row_descs[i].contains(text, Qt::CaseInsensitive);
         perf_rows[i]->setVisible(match);
         perf_dividers[i]->setVisible(match);
+        any_row |= match;
+    }
+    for (QWidget* header : perf_headers) {
+        header->setVisible(!filtering);
     }
 
     if (!filtering) {
         RefreshPerformanceVisibility();
     }
 
-    for (auto* btn : category_buttons) {
-        const bool match = !filtering || btn->text().contains(text, Qt::CaseInsensitive);
-        btn->setVisible(match);
+    // What the other pages are about, so that a search for a setting leads to its page.
+    const std::array<QString, 10> keywords{
+        QString{},
+        tr("renderer Vulkan OpenGL resolution scale filter FSR sharpness anti-aliasing aspect "
+           "ratio fullscreen shaders ASTC GPU device background color video"),
+        tr("audio volume mute output input device microphone engine"),
+        tr("gamepad joycon pro controller keyboard mouse touch vibration motion gyro player "
+           "input mapping profile"),
+        tr("region language time zone clock date docked handheld CPU accuracy backend memory "
+           "layout user profiles avatar applets device name serial"),
+        tr("folders directories NAND SD card saves dump mods updates DLC cache screenshots"),
+        tr("theme language covers icons list confirm exit pause background window title "
+           "Discord updates reset multicore speed limit turbo slow"),
+        tr("keyboard shortcuts buttons"),
+        tr("GPU accuracy async shaders pipeline cache frame pacing latency frame generation "
+           "RedLine ASTC anisotropic compute extensions dynamic state"),
+        tr("log logging debug network proxy web token API telemetry crash dump"),
+    };
+    for (size_t i = 0; i < category_buttons.size(); ++i) {
+        const bool match = !filtering ||
+                           category_buttons[i]->text().contains(text, Qt::CaseInsensitive) ||
+                           keywords[i].contains(text, Qt::CaseInsensitive) || (i == 0 && any_row);
+        category_buttons[i]->setVisible(match);
     }
 }
 
@@ -753,10 +793,12 @@ void SettingsView::SetCategoryIndex(int index) {
     if (index < 0 || index >= 10) {
         return;
     }
-    current_category = index;
-    if (!legacy_built[index]) {
-        EnsureLegacyPageBuilt(index);
+    if (index != current_category) {
+        CommitOpenPage();
+        SyncFromSettings();
     }
+    current_category = index;
+    EnsureLegacyPageBuilt(index);
     content_stack->setCurrentIndex(index);
     UpdateNavButton(index);
 }
@@ -776,7 +818,7 @@ void SettingsView::EnsureLegacyPageBuilt(int index) {
     Settings::SetConfiguringGlobal(true);
 
     auto* page = new QWidget(content_stack);
-    page->setStyleSheet(QStringLiteral("background: #1c1f24;"));
+    page->setObjectName(QStringLiteral("RekkaSettingsPage"));
     auto* page_layout = new QVBoxLayout(page);
     page_layout->setContentsMargins(32, 24, 32, 20);
     page_layout->setSpacing(14);
@@ -810,7 +852,13 @@ void SettingsView::EnsureLegacyPageBuilt(int index) {
         header_layout->addWidget(save_button, 0, Qt::AlignVCenter);
 
         page_layout->addWidget(header);
-        page_layout->addWidget(content_widget, 1);
+        // Some pages need more room than a small window has. Without this they would enlarge it.
+        auto* scroll = new QScrollArea(page);
+        scroll->setObjectName(QStringLiteral("RekkaPerfScroll"));
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setWidget(content_widget);
+        page_layout->addWidget(scroll, 1);
 
         return save_button;
     };
@@ -914,7 +962,7 @@ void SettingsView::EnsureLegacyPageBuilt(int index) {
         ui_tab = new ConfigureUi(system, rekka_app_tabs);
         general_tab->SetConfiguration();
         rekka_app_tabs->addTab(general_tab, tr("General"));
-        rekka_app_tabs->addTab(ui_tab, tr("UI & Game List"));
+        rekka_app_tabs->addTab(ui_tab, tr("UI && Game List"));
         connect(ui_tab, &ConfigureUi::LanguageChanged, this, &SettingsView::LanguageChanged);
         connect(general_tab, &ConfigureGeneral::ExternalContentDirsChanged, this,
                 &SettingsView::ExternalContentDirsChanged);
@@ -1019,18 +1067,51 @@ void SettingsView::ApplyLegacyTabs() {
     if (web_tab != nullptr) web_tab->ApplyConfiguration();
 }
 
-void SettingsView::ApplyAllChanges() {
+void SettingsView::CommitOpenPage() {
+    // The performance page saves every change at once.
+    if (current_category == 0 || !legacy_built[current_category]) {
+        return;
+    }
     ApplyLegacyTabs();
-    ApplyPerformanceToSettings();
     system.ApplySettings();
+
+    graphics_tab = nullptr;
+    audio_tab = nullptr;
+    input_tab = nullptr;
+    console_tabs = nullptr;
+    system_tab = nullptr;
+    cpu_tab = nullptr;
+    profile_tab = nullptr;
+    applets_tab = nullptr;
+    filesystem_tab = nullptr;
+    rekka_app_tabs = nullptr;
+    general_tab = nullptr;
+    ui_tab = nullptr;
+    hotkeys_tab = nullptr;
+    game_fixes_tabs = nullptr;
+    graphics_advanced_tab = nullptr;
+    graphics_extensions_tab = nullptr;
+    developer_tabs = nullptr;
+    debug_tab_tab = nullptr;
+    network_tab = nullptr;
+    web_tab = nullptr;
+
+    QWidget* page = content_stack->widget(current_category);
+    content_stack->insertWidget(current_category, new QWidget(content_stack));
+    content_stack->removeWidget(page);
+    page->deleteLater();
+    legacy_built[current_category] = false;
 
     const std::string& theme = UISettings::values.theme;
     if (theme != previous_theme) {
         previous_theme = theme;
         emit ThemeChanged();
     }
-
     emit SettingsApplied();
+}
+
+void SettingsView::ApplyAllChanges() {
+    CommitOpenPage();
 }
 
 } // namespace RekkaUI
