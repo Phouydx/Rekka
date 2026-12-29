@@ -40,7 +40,8 @@ PerfStats::~PerfStats() {
 
     const std::time_t t = std::time(nullptr);
     std::ostringstream stream;
-    std::copy(perf_history.begin() + IgnoreFrames, perf_history.begin() + current_index,
+    std::copy(perf_history.begin() + (std::min)(IgnoreFrames, current_index),
+              perf_history.begin() + current_index,
               std::ostream_iterator<double>(stream, "\n"));
 
     const auto path = Common::FS::GetEdenPath(Common::FS::EdenPath::LogDir);
