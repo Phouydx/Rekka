@@ -161,6 +161,8 @@ add_library(video_core STATIC
     renderer_vulkan/renderer_vulkan.cpp
     renderer_vulkan/capture_shader.cpp
     renderer_vulkan/capture_shader.h
+    renderer_vulkan/frame_counter.cpp
+    renderer_vulkan/frame_counter.h
     renderer_vulkan/hud_capture.cpp
     renderer_vulkan/hud_capture.h
     renderer_vulkan/scene_camera.cpp
@@ -192,6 +194,7 @@ add_library(video_core STATIC
     renderer_vulkan/vk_pipeline_cache.h
     renderer_vulkan/rl_frame_timer.cpp
     renderer_vulkan/rl_frame_timer.h
+    renderer_vulkan/picture_rates.h
     renderer_vulkan/vk_present_manager.cpp
     renderer_vulkan/vk_present_manager.h
     renderer_vulkan/vk_query_cache.cpp

@@ -381,6 +381,19 @@ QWidget* ShaderMenu::BuildFrameGenPage() {
         fg_target_fps, col_widget);
     col->addWidget(fg_target_row);
 
+    fg_counter = new QComboBox(col_widget);
+    fg_counter->addItem(tr("Off"), static_cast<int>(Settings::FrameCounterPosition::Off));
+    fg_counter->addItem(tr("Top left"), static_cast<int>(Settings::FrameCounterPosition::TopLeft));
+    fg_counter->addItem(tr("Top right"), static_cast<int>(Settings::FrameCounterPosition::TopRight));
+    fg_counter->addItem(tr("Bottom left"),
+                 static_cast<int>(Settings::FrameCounterPosition::BottomLeft));
+    fg_counter->addItem(tr("Bottom right"),
+                 static_cast<int>(Settings::FrameCounterPosition::BottomRight));
+    col->addWidget(MakeSettingRow(
+        tr("Frame counter"),
+        tr("Shows real frames / frames with frame generation, such as 60/120. Needs Vulkan."),
+        fg_counter, col_widget));
+
     col->addWidget(MakeSectionHeader(tr("Latency"), col_widget));
 
     fg_low_latency = new RekkaUI::ToggleSwitch(col_widget);
@@ -452,6 +465,15 @@ QWidget* ShaderMenu::BuildFrameGenPage() {
             return;
         }
         Settings::values.rl_motion_target_fps.SetValue(static_cast<u32>(value));
+        emit FrameGenerationChanged();
+    });
+
+    connect(fg_counter, &QComboBox::currentIndexChanged, this, [this](int index) {
+        if (syncing_fg || index < 0) {
+            return;
+        }
+        Settings::values.frame_counter.SetValue(
+            static_cast<Settings::FrameCounterPosition>(fg_counter->itemData(index).toInt()));
         emit FrameGenerationChanged();
     });
 
@@ -635,6 +657,8 @@ void ShaderMenu::SyncFrameGenControls() {
     const int idx = fg_mode->findData(static_cast<int>(mode));
     fg_mode->setCurrentIndex(idx >= 0 ? idx : 0);
     fg_target_fps->setValue(static_cast<int>(std::clamp<u32>(target, 30, 360)));
+    fg_counter->setCurrentIndex(fg_counter->findData(
+        static_cast<int>(Settings::values.frame_counter.GetValue())));
     fg_low_latency->setChecked(low_lat);
     syncing_fg = false;
     RefreshFrameGenVisibility();

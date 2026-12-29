@@ -96,6 +96,7 @@ private:
     QComboBox* fg_mode = nullptr;
     QWidget* fg_mode_row = nullptr;
     QSpinBox* fg_target_fps = nullptr;
+    QComboBox* fg_counter = nullptr;
     QWidget* fg_target_row = nullptr;
     RekkaUI::ToggleSwitch* fg_low_latency = nullptr;
     QLabel* fg_latency_note = nullptr;

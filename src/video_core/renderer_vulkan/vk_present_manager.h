@@ -17,6 +17,7 @@
 
 #include "common/common_types.h"
 #include "common/polyfill_thread.h"
+#include "video_core/renderer_vulkan/frame_counter.h"
 #include "video_core/renderer_vulkan/rl_motion_clock.h"
 #include "video_core/vulkan_common/vulkan_memory_allocator.h"
 #include "video_core/vulkan_common/vulkan_wrapper.h"
@@ -120,6 +121,9 @@ private:
     /// Copies a finished frame to the swapchain, or a drawn one when a phase is given.
     void PresentMotionPicture(Frame* frame, std::optional<float> phase);
 
+    /// Gets ready to draw pictures between frames. Only for the thread that renders.
+    void EnableMotion();
+
     /// Returns the refresh rate of the display that shows the game, in Hz.
     double GetRefreshRate();
 
@@ -144,7 +148,8 @@ private:
     Swapchain& swapchain;
     vk::SurfaceKHR& surface;
     vk::CommandPool cmdpool;
-    std::vector<Frame> frames;
+    std::vector<Frame> frames; ///< The last ones are only used by RL-Motion
+    std::size_t used_frames{}; ///< How many frames go around, only used by the thread that renders
     boost::container::deque<Frame*> present_queue;
     boost::container::deque<Frame*> free_queue;
     std::condition_variable_any frame_cv;
@@ -156,9 +161,10 @@ private:
     bool use_present_thread;
     std::atomic<u64> pending_latency_frame_id{0};
     std::size_t image_count{};
+    FrameCounter frame_counter; ///< Only used by the thread that presents
 
     // RL-Motion. Only used by the present thread.
-    bool use_motion;
+    std::atomic<bool> use_motion{}; ///< Stays on once it was needed
     bool motion_frame_waited{};
     RLMotionClock motion_clock;
     RLMotionBacklog motion_backlog;

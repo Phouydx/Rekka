@@ -381,6 +381,19 @@ QWidget* SettingsView::BuildPerformancePage() {
                              tr("Desired output framerate (30-360 FPS)."), target_fps_spin,
                              &target_fps_divider);
 
+    frame_counter_combo = new QComboBox(container);
+    frame_counter_combo->addItem(tr("Off"), static_cast<int>(Settings::FrameCounterPosition::Off));
+    frame_counter_combo->addItem(tr("Top left"), static_cast<int>(Settings::FrameCounterPosition::TopLeft));
+    frame_counter_combo->addItem(tr("Top right"), static_cast<int>(Settings::FrameCounterPosition::TopRight));
+    frame_counter_combo->addItem(tr("Bottom left"),
+                 static_cast<int>(Settings::FrameCounterPosition::BottomLeft));
+    frame_counter_combo->addItem(tr("Bottom right"),
+                 static_cast<int>(Settings::FrameCounterPosition::BottomRight));
+    frame_counter_combo->setMinimumWidth(190);
+    add_row(tr("Frame counter"),
+            tr("Shows real frames / frames with frame generation, such as 60/120. Needs Vulkan."),
+            frame_counter_combo);
+
     low_latency_switch = new RekkaUI::ToggleSwitch(container);
     add_row(tr("Ultra low latency"), tr("Shortens the time from button press to picture."),
             low_latency_switch);
@@ -445,6 +458,8 @@ QWidget* SettingsView::BuildPerformancePage() {
             &SettingsView::OnFrameGenerationModeChanged);
     connect(target_fps_spin, QOverload<int>::of(&QSpinBox::valueChanged), this,
             &SettingsView::OnTargetFpsChanged);
+    connect(frame_counter_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            &SettingsView::OnPerformanceChanged);
     connect(low_latency_switch, &RekkaUI::ToggleSwitch::toggled, this,
             &SettingsView::OnPerformanceChanged);
     connect(frame_pacing_combo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
@@ -567,6 +582,12 @@ void SettingsView::SyncFromSettings() {
     }
 
     {
+        QSignalBlocker blocker_counter(frame_counter_combo);
+        frame_counter_combo->setCurrentIndex(frame_counter_combo->findData(
+            static_cast<int>(Settings::values.frame_counter.GetValue())));
+    }
+
+    {
         QSignalBlocker blocker_ll(low_latency_switch);
         low_latency_switch->setChecked(Settings::values.rl_low_latency.GetValue());
     }
@@ -665,6 +686,9 @@ void SettingsView::ApplyPerformanceToSettings() {
     if (target_fps_spin->isEnabled()) {
         Settings::values.rl_motion_target_fps.SetValue(static_cast<u32>(target_fps_spin->value()));
     }
+
+    Settings::values.frame_counter.SetValue(
+        static_cast<Settings::FrameCounterPosition>(frame_counter_combo->currentData().toInt()));
 
     if (low_latency_switch->isEnabled()) {
         Settings::values.rl_low_latency.SetValue(low_latency_switch->isChecked());

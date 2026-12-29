@@ -183,13 +183,8 @@ PresentManager::PresentManager(const vk::Instance& instance_,
     , surface{surface_}
     , blit_supported{CanBlitToSwapchain(device.GetPhysical(), swapchain.GetImageViewFormat())}
     , use_present_thread{Settings::values.async_presentation.GetValue()}
-    // Drawn pictures are RGBA and only a blit converts them to the format of the swapchain.
-    , use_motion{MotionLimit() > 1 && blit_supported}
+    , frame_counter{memory_allocator_}
 {
-    if (use_motion) {
-        // Pictures are shown between frames, which must not hold up the emulation.
-        use_present_thread = true;
-    }
     SetImageCount();
 
     auto& dld = device.GetLogical();
@@ -200,8 +195,10 @@ PresentManager::PresentManager(const vk::Instance& instance_,
             VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
         .queueFamilyIndex = device.GetGraphicsFamily(),
     });
-    // RL-Motion holds on to a frame while it shows the pictures before it.
-    const std::size_t frame_count = image_count + (use_motion ? 2 : 0);
+    used_frames = image_count;
+    // RL-Motion holds on to a frame while it shows the pictures before it. The user can switch it on
+    // at any time, so its frames wait here. They have no images until they are used.
+    const std::size_t frame_count = image_count + 2;
     auto cmdbuffers = cmdpool.Allocate(frame_count);
 
     frames.resize(frame_count);
@@ -218,21 +215,23 @@ PresentManager::PresentManager(const vk::Instance& instance_,
             .pNext = nullptr,
             .flags = VK_FENCE_CREATE_SIGNALED_BIT,
         });
-        free_queue.push_back(&frame);
-    }
-
-    if (use_motion) {
-        for (auto& commands : motion_captures) {
-            commands = MakeMotionCommands();
+        if (i < used_frames) {
+            free_queue.push_back(&frame);
         }
-        motion_scene = std::make_unique<RLMotionScene>(dld, frame_count);
-        LOG_INFO(Render_Vulkan, "RL-Motion is on, up to {} pictures per frame at {:.2f} Hz",
-                 MotionLimit(), EffectiveMotionRate(GetRefreshRate()));
-    } else if (MotionLimit() > 1) {
-        LOG_WARNING(Render_Vulkan, "RL-Motion needs a swapchain format that supports blits");
+    }
+    for (auto& commands : motion_captures) {
+        commands = MakeMotionCommands();
     }
 
-    if (use_present_thread) {
+    if (MotionLimit() > 1) {
+        // Drawn pictures are RGBA and only a blit converts them to the format of the swapchain.
+        if (blit_supported) {
+            EnableMotion();
+        } else {
+            LOG_WARNING(Render_Vulkan, "RL-Motion needs a swapchain format that supports blits");
+        }
+    }
+    if (use_present_thread && !present_thread.joinable()) {
         present_thread = std::jthread([this](std::stop_token token) { PresentThread(token); });
     }
 }
@@ -247,15 +246,35 @@ PresentManager::~PresentManager() {
     void(device.GetLogical().WaitIdle());
 }
 
+void PresentManager::EnableMotion() {
+    motion_scene = std::make_unique<RLMotionScene>(device.GetLogical(), frames.size());
+    {
+        std::scoped_lock lock{free_mutex};
+        for (; used_frames < frames.size(); ++used_frames) {
+            free_queue.push_back(&frames[used_frames]);
+        }
+    }
+    use_motion = true;
+    if (!present_thread.joinable()) {
+        // Pictures are shown between frames, which must not hold up the emulation.
+        use_present_thread = true;
+        present_thread = std::jthread([this](std::stop_token token) { PresentThread(token); });
+    }
+    LOG_INFO(Render_Vulkan, "RL-Motion is on, up to {} pictures per frame", MotionLimit());
+}
+
 Frame* PresentManager::GetRenderFrame() {
     const RL::XRay::RenderWait xray;
+    if (!use_motion && blit_supported && MotionLimit() > 1) {
+        EnableMotion();
+    }
     // Wait for a free presentation frame. Under driver pacing keep at most one frame queued on the
     // present thread so rendering overlaps presentation instead of draining the whole pipeline.
     Frame* frame = nullptr;
     {
         std::unique_lock lock{free_mutex};
-        if (swapchain.DriverPacing() && use_present_thread && frames.size() > 1) {
-            free_cv.wait(lock, [this] { return free_queue.size() + 1 >= frames.size(); });
+        if (swapchain.DriverPacing() && use_present_thread && used_frames > 1) {
+            free_cv.wait(lock, [this] { return free_queue.size() + 1 >= used_frames; });
         } else {
             free_cv.wait(lock, [this] { return !free_queue.empty(); });
         }
@@ -662,6 +681,8 @@ void PresentManager::CopyToSwapchainImpl(Frame* frame) {
                          MakeImageCopy(frame->width, frame->height, extent.width, extent.height));
     }
 
+    frame_counter.Draw(cmdbuf, image, swapchain.GetImageFormat(), extent);
+
     cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT, {},
                            {}, {}, post_barriers);
 
@@ -708,6 +729,11 @@ void PresentManager::CopyToSwapchainImpl(Frame* frame) {
     swapchain.Mark(VK_LATENCY_MARKER_RENDERSUBMIT_END_NV, frame->latency_frame_id);
     swapchain.Present(render_semaphore, frame->latency_frame_id);
     RL::Latency::meter.RecordPresent(frame->queued_at_ns);
+    // A frame that repeats an old picture, for a moving overlay, is not a new one.
+    if (frame->queued_at_ns != 0) {
+        frame_counter.CountFrame();
+        frame_counter.CountPicture();
+    }
 }
 
 PresentManager::MotionCommands PresentManager::MakeMotionCommands() {
@@ -795,6 +821,10 @@ void PresentManager::PresentWithMotion(Frame* frame) {
         plan.spacing = {};
     }
     motion_clock.Schedule(plan, ready);
+
+    if (frame->queued_at_ns != 0) {
+        frame_counter.CountFrame();
+    }
 
     // Leave out the first picture when too many are waiting for the display.
     const u32 skipped = std::exchange(motion_skip, false) && plan.count > 1 ? 1 : 0;
@@ -982,6 +1012,7 @@ void PresentManager::PresentMotionPicture(Frame* frame, std::optional<float> pha
                      VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                      MakeImageBlit(frame->width, frame->height, extent.width, extent.height),
                      VK_FILTER_LINEAR);
+    frame_counter.Draw(cmdbuf, target, swapchain.GetImageFormat(), extent);
     cmdbuf.PipelineBarrier(VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, {},
                            {}, {}, post_barriers);
     cmdbuf.End();
@@ -1018,6 +1049,9 @@ void PresentManager::PresentMotionPicture(Frame* frame, std::optional<float> pha
     swapchain.Present(render_semaphore, frame->latency_frame_id);
     if (!phase) {
         RL::Latency::meter.RecordPresent(frame->queued_at_ns);
+    }
+    if (phase || frame->queued_at_ns != 0) {
+        frame_counter.CountPicture();
     }
 }
 

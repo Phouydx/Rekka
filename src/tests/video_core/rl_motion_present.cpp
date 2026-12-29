@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <memory>
 #include <optional>
 #include <thread>
@@ -27,6 +28,7 @@
 #include "core/frontend/graphics_context.h"
 #include "video_core/renderer_vulkan/present/rl_motion_scene.h"
 #include "video_core/renderer_vulkan/present/util.h"
+#include "video_core/renderer_vulkan/frame_counter.h"
 #include "video_core/renderer_vulkan/rl_frame_timer.h"
 #include "video_core/renderer_vulkan/vk_present_manager.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
@@ -322,6 +324,88 @@ TEST_CASE("RL-Motion: starts in a minimized window", "[.][present]") {
         presenter.Show(960, 540);
     }
     Settings::values.rl_motion.SetValue(Settings::RLMotionMode::Off);
+}
+
+TEST_CASE("FrameCounter: draws its numbers in the chosen corner", "[.][present]") {
+    const auto position = GENERATE(Settings::FrameCounterPosition::Off,
+                                   Settings::FrameCounterPosition::TopLeft,
+                                   Settings::FrameCounterPosition::BottomRight);
+    Settings::values.rl_motion.SetValue(Settings::RLMotionMode::Off);
+    Settings::values.frame_counter.SetValue(position);
+    constexpr VkExtent2D extent{1280, 720};
+    constexpr u32 background = 0xFF000000;
+    {
+        Presenter presenter{320, 180};
+        FrameCounter counter{presenter.allocator};
+        const vk::Image image =
+            CreateWrappedImage(presenter.allocator, extent, VK_FORMAT_B8G8R8A8_UNORM);
+        const vk::Buffer buffer =
+            CreateWrappedBuffer(presenter.allocator, extent.width * extent.height * sizeof(u32),
+                                MemoryUsage::Download);
+        presenter.scheduler.RequestOutsideRenderPassOperationContext();
+        presenter.scheduler.Record([&](vk::CommandBuffer cmdbuf) {
+            ClearColorImage(cmdbuf, *image);
+            TransitionImageLayout(cmdbuf, *image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                  VK_IMAGE_LAYOUT_GENERAL);
+            counter.Draw(cmdbuf, *image, VK_FORMAT_B8G8R8A8_UNORM, extent);
+            TransitionImageLayout(cmdbuf, *image, VK_IMAGE_LAYOUT_GENERAL,
+                                  VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+            DownloadColorImage(cmdbuf, *image, *buffer,
+                               VkExtent3D{extent.width, extent.height, 1});
+        });
+        presenter.scheduler.Finish();
+        buffer.Invalidate();
+
+        const u32 scale = CounterPicture::Scale(extent.height);
+        const auto expected = CounterPicture::Make({0, 0}, scale);
+        const bool right = position == Settings::FrameCounterPosition::BottomRight;
+        const u32 left = right ? extent.width - expected.width - 4 * scale : 4 * scale;
+        const u32 top = right ? extent.height - expected.height - 4 * scale : 4 * scale;
+        const auto mapped = buffer.Mapped();
+        u32 wrong = 0;
+        for (u32 y = 0; y < extent.height; ++y) {
+            for (u32 x = 0; x < extent.width; ++x) {
+                u32 pixel;
+                std::memcpy(&pixel, &mapped[(size_t{y} * extent.width + x) * sizeof(u32)],
+                            sizeof(pixel));
+                const bool inside = position != Settings::FrameCounterPosition::Off &&
+                                    x >= left && x < left + expected.width && y >= top &&
+                                    y < top + expected.height;
+                const u32 wanted =
+                    inside ? expected.pixels[size_t{y - top} * expected.width + x - left]
+                           : background;
+                wrong += (pixel | 0xFF000000) != wanted ? 1 : 0;
+            }
+        }
+        CHECK(wrong == 0);
+    }
+    Settings::values.frame_counter.SetValue(Settings::FrameCounterPosition::Off);
+}
+
+TEST_CASE("RL-Motion: can be switched on and off during a game", "[.][present]") {
+    const bool async = GENERATE(false, true);
+    const bool async_before = Settings::values.async_presentation.GetValue();
+    Settings::values.async_presentation.SetValue(async);
+    Settings::values.vsync_mode.SetValue(Settings::VSyncMode::Fifo);
+    Settings::values.rl_motion.SetValue(Settings::RLMotionMode::Off);
+    {
+        Presenter presenter{960, 540};
+        CHECK(presenter.Play(30.0, 30, 960, 540).drawn == 0);
+        Settings::values.rl_motion.SetValue(Settings::RLMotionMode::MatchDisplay);
+        // The first frames wait for the shaders.
+        presenter.Play(30.0, 15, 960, 540);
+        const auto on = presenter.Play(30.0, 60, 960, 540);
+        CHECK(on.seconds < 2.4);
+        CHECK(on.drawn > 45);
+        Settings::values.rl_motion.SetValue(Settings::RLMotionMode::Off);
+        presenter.Play(30.0, 5, 960, 540);
+        CHECK(presenter.Play(30.0, 30, 960, 540).drawn == 0);
+        Settings::values.rl_motion.SetValue(Settings::RLMotionMode::Double);
+        presenter.Play(30.0, 5, 960, 540);
+        CHECK(presenter.Play(30.0, 60, 960, 540).drawn > 45);
+    }
+    Settings::values.rl_motion.SetValue(Settings::RLMotionMode::Off);
+    Settings::values.async_presentation.SetValue(async_before);
 }
 
 TEST_CASE("RL-Motion: presents drawn frames", "[.][present]") {

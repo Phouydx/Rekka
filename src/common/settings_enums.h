@@ -136,6 +136,7 @@ ENUM(RLProfile, Standard, Automatic, Custom);
 ENUM(RLChoice, Follow, Existing, Enabled);
 ENUM(RLResponse, Follow, Existing, Enabled, LowLatency, Boost);
 ENUM(RLMotionMode, Off, Double, Triple, Quadruple, MatchDisplay, TargetFps);
+ENUM(FrameCounterPosition, Off, TopLeft, TopRight, BottomLeft, BottomRight);
 ENUM(RendererBackend, OpenGL_GLSL, Vulkan, Null, OpenGL_GLASM, OpenGL_SPIRV);
 ENUM(GpuAccuracy, Low, Medium, High);
 ENUM(DmaAccuracy, Default, Unsafe, Safe);

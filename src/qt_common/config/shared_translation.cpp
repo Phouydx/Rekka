@@ -252,14 +252,18 @@ std::unique_ptr<TranslationMap> InitializeTranslations(QObject* parent) {
               "and other fast ones. Fast motion can show smears around moving objects. It uses "
               "graphics card time, needs Vulkan, and pauses while driver Low latency or Boost is "
               "active. It stays off while Ultra low latency is on. This option is separate from "
-              "the performance profile.<br>Changes apply on "
-              "the next game start.</qt>"));
+              "the performance profile.</qt>"));
     INSERT(Settings, rl_motion_target_fps, tr("Target framerate (FPS)"),
            tr("<qt><b>Dynamic (Target FPS)</b><br>The frame rate RL-Motion aims for when its mode "
               "is Dynamic (Target FPS). Instead of following the display refresh rate, it draws "
               "frames until the output reaches this rate, from 30 to 360 FPS, so a game running "
               "at any speed can be shown at the chosen framerate. Rates above the display "
               "refresh rate cannot be shown in full on screen.</qt>"));
+    INSERT(Settings, frame_counter, tr("Frame counter"),
+           tr("<qt><b>Frame counter</b><br>Shows two small numbers in a corner of the game, such as "
+              "60/120: the frames the game makes per second, then the pictures shown per second "
+              "with the ones frame generation adds. Without frame generation both are the same. "
+              "Needs Vulkan.</qt>"));
     INSERT(Settings, skip_cpu_inner_invalidation, tr("Skip CPU Inner Invalidation"),
            tr("Skips certain cache invalidations during memory updates, reducing CPU usage and "
               "improving latency. This may cause soft-crashes."));
@@ -505,6 +509,14 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(RLMotionMode, Quadruple, tr("Up to 4x")),
                               PAIR(RLMotionMode, MatchDisplay, tr("Match display")),
                               PAIR(RLMotionMode, TargetFps, tr("Dynamic (Target FPS)")),
+                          }});
+    translations->insert({Settings::EnumMetadata<Settings::FrameCounterPosition>::Index(),
+                          {
+                              PAIR(FrameCounterPosition, Off, tr("Off")),
+                              PAIR(FrameCounterPosition, TopLeft, tr("Top left")),
+                              PAIR(FrameCounterPosition, TopRight, tr("Top right")),
+                              PAIR(FrameCounterPosition, BottomLeft, tr("Bottom left")),
+                              PAIR(FrameCounterPosition, BottomRight, tr("Bottom right")),
                           }});
     translations->insert({Settings::EnumMetadata<Settings::RLResponse>::Index(),
                           {

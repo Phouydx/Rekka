@@ -108,6 +108,7 @@ private:
     RekkaUI::ToggleSwitch* frame_gen_switch = nullptr;
     QComboBox* frame_gen_mode_combo = nullptr;
     QSpinBox* target_fps_spin = nullptr;
+    QComboBox* frame_counter_combo = nullptr;
     RekkaUI::ToggleSwitch* low_latency_switch = nullptr;
     QLabel* low_latency_warning = nullptr;
     QComboBox* frame_pacing_combo = nullptr;

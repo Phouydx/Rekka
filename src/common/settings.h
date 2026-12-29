@@ -470,11 +470,24 @@ struct Values {
     // Independent of rl_profile: trades smoothness (and possibly tearing) for less input lag.
     SwitchableSetting<bool> rl_low_latency{linkage, false, "rl_low_latency",
                                            Category::RendererAdvanced};
-    SwitchableSetting<RLMotionMode, true> rl_motion{linkage, RLMotionMode::Off, "rl_motion",
-                                                    Category::RendererAdvanced};
+    SwitchableSetting<RLMotionMode, true> rl_motion{linkage,
+                                                    RLMotionMode::Off,
+                                                    "rl_motion",
+                                                    Category::RendererAdvanced,
+                                                    Specialization::Default,
+                                                    true,
+                                                    true};
     SwitchableSetting<u32, true> rl_motion_target_fps{linkage, 120, 30, 360, "rl_motion_target_fps",
                                                        Category::RendererAdvanced,
                                                        Specialization::Default, true, true};
+    SwitchableSetting<FrameCounterPosition, true> frame_counter{
+        linkage,
+        FrameCounterPosition::Off,
+        "frame_counter",
+        Category::RendererAdvanced,
+        Specialization::Default,
+        true,
+        true};
 
     SwitchableSetting<NvdecEmulation> nvdec_emulation{linkage, NvdecEmulation::Gpu,
                                                       "nvdec_emulation", Category::RendererAdvanced};

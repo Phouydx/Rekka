@@ -28,6 +28,7 @@ add_executable(tests
     core/stop_restart.cpp
     video_core/effect_chain.cpp
     video_core/effect_library.cpp
+    video_core/frame_counter.cpp
     video_core/macro_parameters.cpp
     video_core/memory_tracker.cpp
     video_core/rl_motion_clock.cpp
