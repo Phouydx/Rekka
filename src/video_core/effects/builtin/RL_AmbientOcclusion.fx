@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden-RL contributors
+// SPDX-FileCopyrightText: Copyright 2026 Rekka contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Darkens corners and creases, from the depth of the picture.

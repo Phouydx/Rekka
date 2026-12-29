@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden-RL contributors
+// SPDX-FileCopyrightText: Copyright 2026 Rekka contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The names that ReShade effects expect from "ReShade.fxh". A shader pack that brings its own

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden-RL contributors
+// SPDX-FileCopyrightText: Copyright 2026 Rekka contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // NVIDIA does not publish headers for DLSS 5. The names and values below were found by the
@@ -86,14 +86,14 @@ public:
         int integer{};
         float real{};
         void* pointer{};
-        Set("EdenRL.U", 4000000000u);
-        Set("EdenRL.I", -12345);
-        Set("EdenRL.F", 1.25f);
-        Set("EdenRL.P", handle);
-        Call<unsigned (*)(void*, const char*, u32*)>(12)(handle, "EdenRL.U", &number);
-        Call<unsigned (*)(void*, const char*, int*)>(11)(handle, "EdenRL.I", &integer);
-        Call<unsigned (*)(void*, const char*, float*)>(14)(handle, "EdenRL.F", &real);
-        Call<unsigned (*)(void*, const char*, void**)>(8)(handle, "EdenRL.P", &pointer);
+        Set("Rekka.U", 4000000000u);
+        Set("Rekka.I", -12345);
+        Set("Rekka.F", 1.25f);
+        Set("Rekka.P", handle);
+        Call<unsigned (*)(void*, const char*, u32*)>(12)(handle, "Rekka.U", &number);
+        Call<unsigned (*)(void*, const char*, int*)>(11)(handle, "Rekka.I", &integer);
+        Call<unsigned (*)(void*, const char*, float*)>(14)(handle, "Rekka.F", &real);
+        Call<unsigned (*)(void*, const char*, void**)>(8)(handle, "Rekka.P", &pointer);
         return number == 4000000000u && integer == -12345 && real == 1.25f && pointer == handle;
     }
 

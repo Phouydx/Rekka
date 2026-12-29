@@ -3,7 +3,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
 <p align="center">
-  <img alt="Rekka icon: the Japanese character for fire, drawn as red flames" src="dist/eden.ico" width="200">
+  <img alt="Rekka icon: the Japanese character for fire, drawn as red flames" src="dist/rekka.ico" width="200">
 </p>
 
 <h1 align="center">Rekka</h1>

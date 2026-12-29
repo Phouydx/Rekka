@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden-RL contributors
+// SPDX-FileCopyrightText: Copyright 2026 Rekka contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Lets DLSS 5 (neural rendering) improve light, materials and surfaces in the finished picture.

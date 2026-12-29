@@ -4461,7 +4461,7 @@ void MainWindow::OnInstallFirmwareFromZIP() {
     if (!qCacheDir.isEmpty()) {
         InstallFirmware(qCacheDir, true);
         std::error_code ec;
-        std::filesystem::remove_all(std::filesystem::temp_directory_path() / "eden" / "firmware",
+        std::filesystem::remove_all(std::filesystem::temp_directory_path() / "rekka" / "firmware",
                                     ec);
 
         if (ec) {
@@ -5082,7 +5082,7 @@ void MainWindow::BuildRekkaGameBar() {
 
     auto* brand_icon = new QLabel(container);
     brand_icon->setFixedSize(20, 20);
-    brand_icon->setPixmap(QIcon(QStringLiteral(":/img/eden.ico")).pixmap(18, 18));
+    brand_icon->setPixmap(QIcon(QStringLiteral(":/img/rekka.ico")).pixmap(18, 18));
     brand_icon->setAlignment(Qt::AlignCenter);
     row->addWidget(brand_icon);
 

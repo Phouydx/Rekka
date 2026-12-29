@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden-RL contributors
+// SPDX-FileCopyrightText: Copyright 2026 Rekka contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Glow around bright areas. The picture is halved several times and added back up, which gives a

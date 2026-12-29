@@ -14,7 +14,9 @@ License: GPL-2.0-or-later
 
 Files: dist/yuzu.bmp
        dist/eden.icns
-       dist/eden.ico
+       dist/rekka.bmp
+       dist/rekka.ico
+       dist/rekka.png
        dist/dev.eden_emu.eden.svg
 Copyright: 2025 Eden Emulator Project
 License: GPL-3.0-or-later

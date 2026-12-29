@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden-RL contributors
+// SPDX-FileCopyrightText: Copyright 2026 Rekka contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -112,6 +112,6 @@ constexpr NgxHelper::Functions FUNCTIONS{
 
 } // namespace
 
-extern "C" __declspec(dllexport) const NgxHelper::Functions* EdenRlNgxHelper() {
+extern "C" __declspec(dllexport) const NgxHelper::Functions* RekkaNgxHelper() {
     return &FUNCTIONS;
 }

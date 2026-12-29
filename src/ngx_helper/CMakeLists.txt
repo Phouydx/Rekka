@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright 2026 Eden-RL contributors
+# SPDX-FileCopyrightText: Copyright 2026 Rekka contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # NVIDIA's neural rendering library only accepts calls from a module whose file name contains

@@ -36,7 +36,7 @@
           <string/>
          </property>
          <property name="pixmap">
-          <pixmap resource="yuzu.qrc">:/img/eden.ico</pixmap>
+          <pixmap resource="yuzu.qrc">:/img/rekka.ico</pixmap>
          </property>
          <property name="scaledContents">
           <bool>true</bool>

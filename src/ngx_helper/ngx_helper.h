@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden-RL contributors
+// SPDX-FileCopyrightText: Copyright 2026 Rekka contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
@@ -25,6 +25,6 @@ struct Functions {
 };
 
 using GetFunctions = const Functions* (*)();
-inline constexpr const char* GET_FUNCTIONS_NAME = "EdenRlNgxHelper";
+inline constexpr const char* GET_FUNCTIONS_NAME = "RekkaNgxHelper";
 
 } // namespace NgxHelper

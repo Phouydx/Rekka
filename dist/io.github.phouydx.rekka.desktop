@@ -7,10 +7,10 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Eden
+Name=Rekka
 GenericName=Switch Emulator
-Comment=Multiplatform FOSS Switch 1 emulator written in C++, derived from Yuzu and Sudachi
-Icon=dev.eden_emu.eden
+Comment=Multiplatform FOSS Switch 1 emulator written in C++, based on Eden
+Icon=io.github.phouydx.rekka
 TryExec=eden
 Exec=eden %f
 Categories=Game;Emulator;Qt;

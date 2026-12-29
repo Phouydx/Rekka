@@ -1030,7 +1030,7 @@ EmptyLibraryWidget::EmptyLibraryWidget(QWidget* parent) : QWidget(parent) {
 
     auto* icon_label = new QLabel(this);
     icon_label->setObjectName(QStringLiteral("RekkaEmptyIcon"));
-    icon_label->setPixmap(QIcon(QStringLiteral(":/img/eden.ico")).pixmap(64, 64));
+    icon_label->setPixmap(QIcon(QStringLiteral(":/img/rekka.ico")).pixmap(64, 64));
     icon_label->setFixedSize(64, 64);
     icon_label->setAlignment(Qt::AlignCenter);
     layout->addWidget(icon_label, 0, Qt::AlignHCenter);

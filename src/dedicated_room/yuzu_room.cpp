@@ -352,7 +352,7 @@ void LaunchRoom(int argc, char** argv, bool called_by_option)
             std::make_unique<WebService::VerifyUserJWT>(Settings::values.web_api_url.GetValue());
 #else
         LOG_INFO(Network,
-                 "Eden Web Services is not available with this build: validation is disabled.");
+                 "The web service is not available with this build: validation is disabled.");
         verify_backend = std::make_unique<Network::VerifyUser::NullBackend>();
 #endif
     } else {

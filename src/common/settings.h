@@ -203,7 +203,7 @@ struct Values {
                                                              Category::Core,
                                                              Specialization::Default,
                                                              true};
-    // Eden-RL fork: which core binary the CPU-dispatching launcher (eden.exe) starts on the
+    // Rekka: which core binary the CPU-dispatching launcher (Rekka.exe) starts on the
     // next launch. Auto picks the Zen 4 build when the CPU supports it, otherwise the
     // compatible AVX2 build. Read by the launcher, not by the running emulator.
     SwitchableSetting<CpuCoreSelection, true> cpu_core_selection{linkage,
@@ -726,7 +726,7 @@ struct Values {
                                     linkage, 0,    "rng_seed",       Category::System, Specialization::Hex,
                                     true,    true, &rng_seed_enabled};
     Setting<std::string> device_name{
-        linkage, "Eden", "device_name", Category::System, Specialization::Default, true, true};
+        linkage, "Rekka", "device_name", Category::System, Specialization::Default, true, true};
 
     Setting<s32> current_user{linkage, 0, "current_user", Category::System};
 
@@ -848,7 +848,7 @@ struct Values {
                                     Category::DebuggingGraphics};
     Setting<bool> disable_macro_hle{linkage, false, "disable_macro_hle",
                                     Category::DebuggingGraphics};
-    // Eden-RL fork: rate-limited HW_GPU warnings about oversized images, cache evictions of
+    // Rekka: rate-limited HW_GPU warnings about oversized images, cache evictions of
     // GPU-drawn images and reads of unmapped memory. Off by default.
     Setting<bool> log_gpu_image_diagnostics{linkage, false, "log_gpu_image_diagnostics",
                                             Category::DebuggingGraphics};
@@ -898,7 +898,7 @@ struct Values {
     // WebService
     Setting<std::string> web_api_url{linkage, "api.ynet-fun.xyz", "web_api_url",
                                      Category::WebService};
-    Setting<std::string> eden_username{linkage, "Eden", "eden_username",
+    Setting<std::string> eden_username{linkage, "Rekka", "eden_username",
                                        Category::WebService};
     Setting<std::string> eden_token{linkage, "",
                                     "eden_token", Category::WebService};

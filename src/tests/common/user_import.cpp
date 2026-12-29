@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden-RL Project
+// SPDX-FileCopyrightText: Copyright 2026 Rekka Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <atomic>

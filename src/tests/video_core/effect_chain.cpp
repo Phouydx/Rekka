@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden-RL contributors
+// SPDX-FileCopyrightText: Copyright 2026 Rekka contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <cmath>
@@ -109,7 +109,7 @@ struct Gpu {
 
 struct Fixture {
     explicit Fixture(Gpu& gpu_)
-        : gpu{gpu_}, root{std::filesystem::temp_directory_path() / "eden-rl-effect-chain-test"} {
+        : gpu{gpu_}, root{std::filesystem::temp_directory_path() / "rekka-effect-chain-test"} {
         std::filesystem::remove_all(root);
         library.emplace(root);
         chain.emplace(*gpu.device, *gpu.allocator, *gpu.scheduler, *library);
@@ -230,9 +230,9 @@ TEST_CASE("Effect chain: broken effects report an error and nothing else", "[vul
                                   "[numthreads(1, 1, 1)] void CS() { tex2Dstore(sB, 0, 0); }\n"
                                   "technique T { pass { ComputeShader = CS; DispatchSizeX = 1; "
                                   "DispatchSizeY = 1; } }\n");
-    const auto outside = fixture.root.parent_path() / "eden-rl-outside.fxh";
+    const auto outside = fixture.root.parent_path() / "rekka-outside.fxh";
     std::ofstream{outside} << "// nothing\n";
-    fixture.AddFile("outside.fx", "#include \"../../eden-rl-outside.fxh\"\n" + body);
+    fixture.AddFile("outside.fx", "#include \"../../rekka-outside.fxh\"\n" + body);
     fixture.AddFile("absolute.fx", "#include \"" + PathToString(outside) + "\"\n" + body);
     const Picture input = Gradient();
     for (const char* name : {"size.fx", "bytes.fx", "storage.fx", "outside.fx", "absolute.fx"}) {
@@ -245,7 +245,7 @@ TEST_CASE("Effect chain: broken effects report an error and nothing else", "[vul
 }
 
 TEST_CASE("Effect library: keeps the settings of a game that were switched off", "[video_core]") {
-    const auto root = std::filesystem::temp_directory_path() / "eden-rl-effect-library-test";
+    const auto root = std::filesystem::temp_directory_path() / "rekka-effect-library-test";
     std::filesystem::remove_all(root);
     {
         EffectLibrary library{root};

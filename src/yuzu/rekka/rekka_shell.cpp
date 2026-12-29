@@ -75,7 +75,7 @@ void RekkaShell::BuildNavRail() {
 
     logo_label = new QLabel(nav_rail);
     logo_label->setObjectName(QStringLiteral("RekkaNavLogo"));
-    logo_label->setPixmap(QIcon(QStringLiteral(":/img/eden.ico")).pixmap(40, 40));
+    logo_label->setPixmap(QIcon(QStringLiteral(":/img/rekka.ico")).pixmap(40, 40));
     logo_label->setAlignment(Qt::AlignCenter);
     logo_label->setFixedSize(40, 40);
     logo_label->setCursor(Qt::PointingHandCursor);

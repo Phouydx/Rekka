@@ -22,7 +22,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $src = (Get-Location).Path
 $launcher = "$src\tools\fork\launcher"
-if (-not (Test-Path "$launcher\eden-launcher.cpp")) { throw 'Run this from the repository root.' }
+if (-not (Test-Path "$launcher\rekka-launcher.cpp")) { throw 'Run this from the repository root.' }
 foreach ($f in @($Zen4Bin, $V3Bin)) { if (-not (Test-Path $f)) { throw "missing: $f" } }
 $clangcl = "$LLVM\bin\clang-cl.exe"
 $rc = "$LLVM\bin\llvm-rc.exe"
@@ -88,7 +88,7 @@ $copyright = Version-Const 'REKKA_COPYRIGHT'
 # 4. Resource script embedding the compressed payloads plus the application icon.
 $rcZen = $zenPacked -replace '\\', '\\'
 $rcV3 = $v3Packed -replace '\\', '\\'
-$rcIco = "$launcher\eden-rl.ico" -replace '\\', '\\'
+$rcIco = "$src\dist\rekka.ico" -replace '\\', '\\'
 @"
 1 ICON "$rcIco"
 ZEN4CORE RCDATA "$rcZen"
@@ -131,7 +131,7 @@ if ($LASTEXITCODE) { throw "llvm-rc failed ($LASTEXITCODE)" }
 # files, which would produce a launcher with no embedded payloads.
 $objs = @()
 & $clangcl /O2 /std:c++17 /W3 /utf-8 /EHsc /D_CRT_SECURE_NO_WARNINGS /I"$work" /I"$zlib" /c `
-    "$launcher\eden-launcher.cpp" "/Fo$work\launcher.obj"
+    "$launcher\rekka-launcher.cpp" "/Fo$work\launcher.obj"
 if ($LASTEXITCODE) { throw "launcher compile failed" }
 $objs += "$work\launcher.obj"
 & $clangcl /O2 /std:c++17 /W3 /utf-8 /EHsc /D_CRT_SECURE_NO_WARNINGS /I"$work" /I"$zlib" /c `

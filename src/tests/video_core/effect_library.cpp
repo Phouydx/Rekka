@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: Copyright 2026 Eden-RL contributors
+// SPDX-FileCopyrightText: Copyright 2026 Rekka contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
@@ -22,7 +22,7 @@ struct TemporaryDirectory {
         static std::atomic<int> counter{};
         const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
         path = std::filesystem::temp_directory_path() /
-               ("eden-rl-effects-" + std::to_string(stamp) + '-' + std::to_string(counter++));
+               ("rekka-effects-" + std::to_string(stamp) + '-' + std::to_string(counter++));
         std::filesystem::create_directories(path);
     }
     ~TemporaryDirectory() {

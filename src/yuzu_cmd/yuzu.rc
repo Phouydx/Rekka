@@ -9,7 +9,7 @@
 
 // Icon with lowest ID value placed first to ensure application icon
 // remains consistent on all systems.
-YUZU_ICON               ICON                    "../../dist/eden.ico"
+YUZU_ICON               ICON                    "../../dist/rekka.ico"
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -17,7 +17,7 @@ YUZU_ICON               ICON                    "../../dist/eden.ico"
 // RT_MANIFEST
 //
 
-0                       RT_MANIFEST             "../../dist/yuzu.manifest"
+0                       RT_MANIFEST             "../../dist/rekka.manifest"
 
 /////////////////////////////////////////////////////////////////////////////
 //
