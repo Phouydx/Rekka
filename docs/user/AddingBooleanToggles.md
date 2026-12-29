@@ -5,7 +5,7 @@
 >
 > If you want to add temporary toggles, please refer to **[Adding Debug Knobs](AddingDebugKnobs.md)**
 
-This guide will walk you through adding a new boolean toggle setting to Eden's configuration across both Qt's (PC) and Kotlin's (Android) UIs.
+This guide will walk you through adding a new boolean toggle setting to Rekka's configuration across both Qt's (PC) and Kotlin's (Android) UIs.
 
 ## Index
 

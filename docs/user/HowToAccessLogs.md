@@ -1,6 +1,6 @@
 # How to Access Logs
 
-Use this when you need to review the logs to determine an issue or provide them to a member of the Eden team.
+Use this when you need to review the logs to determine an issue or provide them to a member of the Rekka team.
 
 **Click [Here](https://evilperson1337.notion.site/How-to-Access-Logs-2b057c2edaf68105a281fe1688a332d4) for a version of this guide with images & visual elements.**
 
@@ -8,7 +8,7 @@ Use this when you need to review the logs to determine an issue or provide them 
 
 ## Pre-Requisites
 
-- Eden installed and run at least once
+- Rekka installed and run at least once
 
 ---
 
@@ -16,12 +16,12 @@ Use this when you need to review the logs to determine an issue or provide them 
 
 ###  Windows
 
-*By default the Eden folder is stored in your AppData `C:\Users\<USER>\AppData\Roaming\Eden\log`, or the local **user** folder if you have a portable installation.*
+*By default the Rekka folder is stored in your AppData `C:\Users\<USER>\AppData\Roaming\eden\log`, or the local **user** folder if you have a portable installation.*
 
 <aside>
 
-1. Open Eden.
-2. Navigate to *File > Open Eden Folder > Log Folder*, a Windows explorer window will appear.
+1. Open Rekka.
+2. Navigate to *File > Open Rekka Folder > Log Folder*, a Windows explorer window will appear.
 3. Your log files are now here for your review or upload.
 </aside>
 

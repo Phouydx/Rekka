@@ -4,7 +4,9 @@ The "FAQ".
 
 This handbook is primarily aimed at the end-user - baking useful knowledge for enhancing their emulation experience.
 
-A copy of this handbook is [available online](https://git.eden-emu.dev/eden-emu/eden/src/branch/master/docs/user/README.md).
+A copy of this handbook is [available online](https://github.com/Phouydx/Rekka/blob/main/docs/user/README.md).
+
+Rekka is based on [Eden](https://git.eden-emu.dev/eden-emu/eden) and is only released for Windows. The parts about Steam Deck, Linux, macOS and Android come from Eden's handbook and describe Eden.
 
 ## Basics
 

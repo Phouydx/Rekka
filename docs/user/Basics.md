@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Eden is a very complicated piece of software, and as such there are many knobs and toggles that can be configured. Most of these are invisible to normal users, however power users may be able to leverage them to their advantage.
+Rekka is a very complicated piece of software, and as such there are many knobs and toggles that can be configured. Most of these are invisible to normal users, however power users may be able to leverage them to their advantage.
 
 This handbook primarily describes such knobs and toggles. Normal configuration options are described within the emulator itself and will not be covered in detail.
 
@@ -29,7 +29,7 @@ If your GPU doesn't support or is just behind by a minor version, see Mesa envir
 
 ### Configuration directories
 
-Eden will store configuration files in the following directories:
+Rekka will store configuration files in the following directories:
 
 - **Windows**: `%AppData%\Roaming`.
 - **Android**: Data is stored internally.
@@ -47,7 +47,7 @@ The recommended way is to create a `.bat` file alongside the emulator `.exe`; co
 ```bat
 set "__GL_THREADED_OPTIMIZATIONS=1"
 set "SOME_OTHER_VAR=1"
-eden.exe
+Rekka.exe
 ```
 
 Android doesn't have a convenient way to set environment variables.
@@ -64,4 +64,4 @@ Then just running `chmod +x script.sh && source script.sh`.
 
 ## Compatibility list
 
-Eden doesn't mantain a compatibility list. However, [EmuReady](https://www.emuready.com/) has a more fine-grained compatibility information for multiple emulators/forks as well.
+Rekka doesn't mantain a compatibility list. However, [EmuReady](https://www.emuready.com/) has a more fine-grained compatibility information for multiple emulators/forks as well.

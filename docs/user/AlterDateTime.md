@@ -1,6 +1,6 @@
-# Setting a Custom Date/Time in Eden
+# Setting a Custom Date/Time in Rekka
 
-Use this guide whenever you want to modify the Date or Time that Eden reports to games. This can be useful for modifying RNG elements, skipping wait times in games, etc.
+Use this guide whenever you want to modify the Date or Time that Rekka reports to games. This can be useful for modifying RNG elements, skipping wait times in games, etc.
 
 **Click [Here](https://evilperson1337.notion.site/Setting-a-Custom-Date-Time-in-Eden-2b357c2edaf680acb8d4e63ccc126564) for a version of this guide with images & visual elements.**
 
@@ -8,7 +8,7 @@ Use this guide whenever you want to modify the Date or Time that Eden reports to
 
 ### Pre-Requisites
 
-- Eden set up and fully configured
+- Rekka set up and fully configured
 
 ---
 
