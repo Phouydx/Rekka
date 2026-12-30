@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "rekka/shell/flow_background.h"
 #include "rekka/shell/rekka_shell.h"
 
 #include <QAbstractButton>
@@ -55,12 +56,28 @@ RekkaShell::RekkaShell(Core::System& system, HotkeyRegistry& registry,
 
     ApplyShellStyle();
 
+    const QColor page(0x1c, 0x1f, 0x24);
+    flow = new FlowBackground(this);
+    hero_banner->SetFlow(flow, library_bar);
+    flow->Attach(nav_rail, {.base = QColor(0x11, 0x13, 0x16), .strength = 0.45});
+    flow->Attach(library_bar, {.base = page,
+                               .strength = 0.7,
+                               .fade = FlowBackground::Fade::Bottom,
+                               .corner = library_bar});
+    flow->Attach(empty_library_widget, {.base = page, .strength = 0.8});
+    settings_view->SetFlow(flow);
+    connect(settings_view, &SettingsView::SettingsApplied, flow, &FlowBackground::Refresh);
+
     content_stack->setCurrentIndex(kLibraryPageIndex);
     UpdateNavActiveState(false);
     UpdateSelectedGame(GameList::SelectedGameInfo{}, true);
 }
 
 RekkaShell::~RekkaShell() = default;
+
+void RekkaShell::SetBackgroundPaused(bool paused) {
+    flow->SetPaused(paused);
+}
 
 void RekkaShell::BuildNavRail() {
     nav_rail = new QFrame(this);

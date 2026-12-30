@@ -53,6 +53,8 @@ namespace RekkaUI {
 class ToggleSwitch;
 class SegmentedControl;
 
+class FlowBackground;
+
 class SettingsView : public QWidget {
     Q_OBJECT
 
@@ -62,6 +64,8 @@ public:
                           std::vector<VkDeviceInfo::Record>& vk_device_records,
                           QWidget* parent = nullptr);
     ~SettingsView() override;
+
+    void SetFlow(FlowBackground* flow);
 
     void SyncFromSettings();
     void ApplyAllChanges();

@@ -232,6 +232,8 @@ add_executable(rekka
     configuration/system/profile_avatar_dialog.h configuration/system/profile_avatar_dialog.cpp
     configuration/addon/mod_select_dialog.h configuration/addon/mod_select_dialog.cpp configuration/addon/mod_select_dialog.ui
 
+    shell/flow_field.h
+    shell/flow_background.h shell/flow_background.cpp
     shell/rekka_widgets.h shell/rekka_widgets.cpp
     shell/rekka_settings_view.h shell/rekka_settings_view.cpp
     shell/rekka_shell.h shell/rekka_shell.cpp

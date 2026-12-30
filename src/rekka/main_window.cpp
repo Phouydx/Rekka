@@ -2194,6 +2194,9 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     loading_screen->show();
 
     emulation_running = true;
+    if (rekka_shell != nullptr) {
+        rekka_shell->SetBackgroundPaused(true);
+    }
     if (ui->action_Fullscreen->isChecked()) {
         ShowFullscreen();
     }
@@ -2311,6 +2314,9 @@ void MainWindow::OnEmulationStopped() {
     }
 
     emulation_running = false;
+    if (rekka_shell != nullptr) {
+        rekka_shell->SetBackgroundPaused(false);
+    }
     if (rekka_game_bar != nullptr) {
         rekka_game_bar->setEnabled(true);
     }
