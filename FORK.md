@@ -19,25 +19,32 @@ automatic profile to enable the tuned reserve, flow, pacing, shader-compile, and
 Driver Low Latency / Boost remain custom opt-ins. Open the performance monitor from the in-game
 top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV logging.
 
-## Newer Eden
+## Changes in 1.2.0
 
-Rekka moved from Eden v0.2.1 to Eden's development version of October 8, 2026. What this changes:
-
-- Every Eden fix and addition of that time is in, such as SDL3 controller support and
-  better anti-aliased (MSAA) copies.
-- Eden's own post-processing menu is off on the PC, because the *Graphics Suite* does that work
-  (`ENABLE_RESHADE`). The game list no longer has a compatibility column, because Eden dropped it.
-- The *Balanced* performance profile is gone, because Eden dropped the middle level of GPU accuracy.
-  A game that used it now uses *Quality*.
-- Two settings start differently, as in Eden: *Airplane mode* is on, because many games need it to
-  start, so switch it off to play online, and videos are decoded by the CPU, which fixes most
-  cutscenes. A value you chose yourself stays.
-- Stopping a game can no longer wait forever for the timing thread, as that version of Eden could.
+### Updated core
+- The emulation core moved from Eden v0.2.1 to Eden's development version of October 8, 2026, with
+  its fixes and additions, such as SDL3 controller support and better anti-aliased (MSAA) copies.
+- The game list no longer has a compatibility column, and the core's own post-processing menu is
+  off, because the *Graphics Suite* does that work (`ENABLE_RESHADE`).
+- The *Balanced* performance profile is gone, because the core no longer has the middle level of GPU
+  accuracy. A game that used it now uses *Quality*.
+- Two settings start differently: *Airplane mode* is on, because many games need it to start, so
+  switch it off to play online, and videos are decoded by the CPU, which fixes most cutscenes. A
+  value you chose yourself stays.
+- Stopping a game can no longer wait forever for the timing thread.
+- Installing firmware cleans up its own temporary files.
 - The command line is the same for both applications, see
   [docs/user/CommandLine.md](docs/user/CommandLine.md).
-- A build needs CMake 3.31 or newer, and a new PGO profile.
 
-## Changes in 1.1.1
+### Rekka's own names
+- The source folders, build targets, build options (`REKKA_*`) and the program file (`rekka.exe`)
+  carry Rekka's name. Your user folder, settings, saves, keys and mods stay where they are.
+- The Android sources are renamed too. They are not built or tested for this release.
+
+### Moving background
+- A slow red light moves behind the library, the settings and the loading screen. It stops while a
+  game runs, while Rekka is minimized or not in front, and when Windows animations are off.
+  *Settings > Rekka app > UI & Game List > Moving Background* switches it off.
 
 ### Fixes
 - Stop, Restart and closing the window no longer crash or freeze, also while shaders load, and the
