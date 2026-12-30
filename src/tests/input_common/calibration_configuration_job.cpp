@@ -159,7 +159,8 @@ TEST_CASE("CalibrationConfigurationJob ends its thread when destroyed", "[input_
                 in_callback = false;
             },
             [](u16, u16, u16, u16) {});
-        REQUIRE(callback_started.WaitFor(std::chrono::seconds(10)));
+        REQUIRE(callback_started.WaitUntil(std::chrono::system_clock::now() +
+                                           std::chrono::seconds(10)));
     }
     const bool still_running = in_callback;
     // Without the join the callback would still use this frame
