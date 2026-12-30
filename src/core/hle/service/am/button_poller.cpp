@@ -59,6 +59,7 @@ ButtonPoller::~ButtonPoller() {
 }
 
 void ButtonPoller::OnButtonStateChanged(WindowSystem& window_system) {
+    std::lock_guard lk{m_mutex};
     auto const home_button = m_handheld->GetHomeButtons().home.Value()
         || m_player1->GetHomeButtons().home.Value();
     auto const capture_button = m_handheld->GetCaptureButtons().capture.Value()

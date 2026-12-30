@@ -24,6 +24,7 @@ top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV l
 - Graphics commands are no longer misread while *Sync memory operations* is on. That could show wrong
   graphics or close the program.
 - Memory that is still in use can no longer become read-only, which closed the program.
+- Home and Capture presses on two controllers at the same moment no longer get mixed up.
 - An impossibly large image from a broken command is left out instead of closing the program.
 
 ## Changes in 1.2.0
