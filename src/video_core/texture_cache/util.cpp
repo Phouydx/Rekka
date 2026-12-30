@@ -10,6 +10,7 @@
 // The sections using code from Ryujinx are marked with a link to the original version
 
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <numeric>
 #include <optional>
@@ -590,6 +591,19 @@ u64 CalculateGuestSizeInBytes(const ImageInfo& info) noexcept {
     } else {
         return CalculateLayerSize(info);
     }
+}
+
+bool IsImpossiblyLarge(const ImageInfo& info) noexcept {
+    const u64 size = CalculateGuestSizeInBytes(info);
+    if (size <= 0xFFFFFFFFull) {
+        return false;
+    }
+    static std::atomic_flag reported{};
+    if (!reported.test_and_set()) {
+        LOG_ERROR(HW_GPU, "Refused an image of {} bytes, {}x{} with {} layers", size,
+                  info.size.width, info.size.height, info.resources.layers);
+    }
+    return true;
 }
 
 u64 CalculateUnswizzledSizeBytes(const ImageInfo& info) noexcept {

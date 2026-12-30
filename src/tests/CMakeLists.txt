@@ -20,6 +20,7 @@ add_executable(tests
     common/rl_metrics.cpp
     common/rl_refresh_lock.cpp
     common/scratch_buffer.cpp
+    common/sparse_large_vector.cpp
     common/speed_mode.cpp
     common/undefined_fix.cpp
     common/unique_function.cpp
@@ -34,6 +35,7 @@ add_executable(tests
     video_core/frame_counter.cpp
     video_core/macro_parameters.cpp
     video_core/memory_tracker.cpp
+    video_core/oversized_image.cpp
     video_core/rl_motion_clock.cpp
     video_core/rl_motion_present.cpp
     video_core/rl_latency_state.cpp

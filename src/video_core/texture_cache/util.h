@@ -32,6 +32,10 @@ struct OverlapResult {
 
 [[nodiscard]] u64 CalculateGuestSizeInBytes(const ImageInfo& info) noexcept;
 
+/// True for images that no game can really have, which come from broken commands. Creating one
+/// makes the graphics driver fail and closes the program.
+[[nodiscard]] bool IsImpossiblyLarge(const ImageInfo& info) noexcept;
+
 [[nodiscard]] u64 CalculateUnswizzledSizeBytes(const ImageInfo& info) noexcept;
 
 [[nodiscard]] u64 CalculateConvertedSizeBytes(const ImageInfo& info) noexcept;
