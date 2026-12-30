@@ -5,7 +5,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
 # Rekka — Technical Notes
 
 Rekka (formerly Eden-RL) is a Windows x64 Nintendo Switch emulator based on
-[Eden](https://git.eden-emu.dev/eden-emu/eden) v0.2.1. All graphics, frame-generation, and
+[Eden](https://git.eden-emu.dev/eden-emu/eden), as of
+[October 8, 2026](https://git.eden-emu.dev/eden-emu/eden/commit/67bada77f8a43a90da2e94e89b8e7da73c256989). All graphics, frame-generation, and
 low-latency features are experimental.
 
 The primary engineering goals of Rekka are high-resolution graphical fidelity, clean shadow
@@ -17,6 +18,24 @@ In the graphics performance settings, pick the standard profile for upstream def
 automatic profile to enable the tuned reserve, flow, pacing, shader-compile, and response controls.
 Driver Low Latency / Boost remain custom opt-ins. Open the performance monitor from the in-game
 top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV logging.
+
+## Newer Eden
+
+Rekka moved from Eden v0.2.1 to Eden's development version of October 8, 2026. What this changes:
+
+- Every Eden fix and addition of that time is in, such as SDL3 controller support and
+  better anti-aliased (MSAA) copies.
+- Eden's own post-processing menu is off on the PC, because the *Graphics Suite* does that work
+  (`ENABLE_RESHADE`). The game list no longer has a compatibility column, because Eden dropped it.
+- The *Balanced* performance profile is gone, because Eden dropped the middle level of GPU accuracy.
+  A game that used it now uses *Quality*.
+- Two settings start differently, as in Eden: *Airplane mode* is on, because many games need it to
+  start, so switch it off to play online, and videos are decoded by the CPU, which fixes most
+  cutscenes. A value you chose yourself stays.
+- Stopping a game can no longer wait forever for the timing thread, as that version of Eden could.
+- The command line is the same for both applications, see
+  [docs/user/CommandLine.md](docs/user/CommandLine.md).
+- A build needs CMake 3.31 or newer, and a new PGO profile.
 
 ## Changes in 1.1.1
 
@@ -44,7 +63,7 @@ top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV l
 - A message in the status bar when the video memory is almost full (Vulkan).
 - *Automatic* network adapter, and *Help > Check for a New Version*, which opens the release page.
 
-## Summary of Changes Over Eden v0.2.1
+## Summary of Changes Over Eden
 
 ### Memory Correctness (10 GB & 12 GB Layouts)
 - Switching between two extended layouts (for example, 8 GB to 12 GB) now compares the exact layout
@@ -172,6 +191,6 @@ Other platforms build the same way as upstream Eden; see [docs/](docs/).
 ## License and Credit
 
 GPL-3.0-or-later (see [LICENSE.txt](LICENSE.txt) and [LICENSES/](LICENSES/)). Rekka is based on
-[Eden](https://git.eden-emu.dev/eden-emu/eden) v0.2.1; full credit for the core emulator belongs to
+[Eden](https://git.eden-emu.dev/eden-emu/eden); full credit for the core emulator belongs to
 the Eden, Sudachi, and yuzu developers. Please report Rekka issues on
 [Phouydx/Rekka](https://github.com/Phouydx/Rekka/issues).

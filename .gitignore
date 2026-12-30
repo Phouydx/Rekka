@@ -76,3 +76,5 @@ vulkansdk*.exe
 /bin-launcher*/
 /card-tests/
 /_scratch/
+# Build-time generated external sources
+externals/generated

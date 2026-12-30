@@ -365,7 +365,7 @@ QWidget* SettingsView::BuildPerformancePage() {
     // ---- Profile section ----
     add_section(tr("Profile"), 22);
     profile_segmented =
-        new RekkaUI::SegmentedControl({tr("Quality"), tr("Balanced"), tr("Speed")}, container);
+        new RekkaUI::SegmentedControl({tr("Quality"), tr("Speed")}, container);
     add_row(tr("Performance profile"), tr("How closely the graphics chip is imitated. Quality is the most exact, Speed the fastest."), profile_segmented);
 
     // ---- Smoothness section ----
@@ -565,13 +565,7 @@ void SettingsView::SyncFromSettings() {
     {
         QSignalBlocker blocker_profile(profile_segmented);
         const auto gpu_acc = Settings::values.gpu_accuracy.GetValue();
-        int profile_index = 1;
-        if (gpu_acc == Settings::GpuAccuracy::High) {
-            profile_index = 0;
-        } else if (gpu_acc == Settings::GpuAccuracy::Low) {
-            profile_index = 2;
-        }
-        profile_segmented->setCurrentIndex(profile_index);
+        profile_segmented->setCurrentIndex(gpu_acc == Settings::GpuAccuracy::High ? 0 : 1);
     }
 
     {
@@ -672,18 +666,9 @@ void SettingsView::SyncFromSettings() {
 
 void SettingsView::ApplyPerformanceToSettings() {
     if (profile_segmented->isEnabled()) {
-        switch (profile_segmented->currentIndex()) {
-        case 0:
-            Settings::values.gpu_accuracy.SetValue(Settings::GpuAccuracy::High);
-            break;
-        case 2:
-            Settings::values.gpu_accuracy.SetValue(Settings::GpuAccuracy::Low);
-            break;
-        case 1:
-        default:
-            Settings::values.gpu_accuracy.SetValue(Settings::GpuAccuracy::Medium);
-            break;
-        }
+        Settings::values.gpu_accuracy.SetValue(profile_segmented->currentIndex() == 0
+                                                   ? Settings::GpuAccuracy::High
+                                                   : Settings::GpuAccuracy::Low);
     }
 
     if (frame_gen_switch->isEnabled()) {

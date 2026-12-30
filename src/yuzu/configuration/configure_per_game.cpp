@@ -47,6 +47,8 @@
 #include "core/loader/nso.h"
 #include "frontend_common/config.h"
 #include "qt_common/config/uisettings.h"
+#include "qt_common/qt_common.h"
+#include "qt_common/util/vk.h"
 #include "yuzu/configuration/configuration_shared.h"
 #include "yuzu/configuration/configure_applets.h"
 #include "yuzu/configuration/configure_audio.h"
@@ -60,7 +62,6 @@
 #include "yuzu/configuration/configure_per_game_addons.h"
 #include "yuzu/configuration/configure_system.h"
 #include "yuzu/util/util.h"
-#include "yuzu/vk_device_info.h"
 
 namespace {
 
@@ -827,5 +828,5 @@ void ConfigurePerGame::LoadConfiguration() {
     display_filename->setText(QString::fromStdString(file->GetName()));
     display_format->setText(
         QString::fromStdString(Loader::GetFileTypeString(loader->GetFileType())));
-    display_size->setText(ReadableByteSize(file->GetSize()));
+    display_size->setText(QtCommon::ReadableByteSize(file->GetSize()));
 }

@@ -12,7 +12,7 @@
 #include "common/common_types.h"
 #include "yuzu/game/game_list.h"
 #include "yuzu/rekka/rekka_widgets.h"
-#include "yuzu/vk_device_info.h"
+#include "qt_common/util/vk.h"
 
 class QEvent;
 class QFrame;

@@ -9,7 +9,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <h1 align="center">Rekka</h1>
 
 <h4 align="center">
-A Windows x64 Nintendo Switch emulator based on <a href="https://git.eden-emu.dev/eden-emu/eden">Eden</a> v0.2.1,
+A Windows x64 Nintendo Switch emulator based on <a href="https://git.eden-emu.dev/eden-emu/eden">Eden</a>,
 featuring a redesigned native interface, dynamic frame generation, an integrated graphics suite,
 multi-core Vulkan command recording, 10 GB / 12 GB memory fixes, large-texture stability improvements,
 standard cheat-file compatibility, and two PGO-optimized CPU cores in a single executable.
@@ -18,7 +18,7 @@ standard cheat-file compatibility, and two PGO-optimized CPU cores in a single e
 <p align="center">
   <img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue">
   <img alt="Platform: Windows x64" src="https://img.shields.io/badge/platform-Windows%20x64-lightgrey">
-  <img alt="Based on Eden v0.2.1" src="https://img.shields.io/badge/based%20on-Eden%20v0.2.1-red">
+  <img alt="Based on Eden, October 8, 2026" src="https://img.shields.io/badge/based%20on-Eden%20(2026--10--08)-red">
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@ standard cheat-file compatibility, and two PGO-optimized CPU cores in a single e
 ---
 
 > Rekka (formerly Eden-RL) is an independent Nintendo Switch emulator project based on
-> [Eden](https://git.eden-emu.dev/eden-emu/eden) v0.2.1. It is not affiliated with or supported by
+> [Eden](https://git.eden-emu.dev/eden-emu/eden), as of October 8, 2026. It is not affiliated with or supported by
 > the Eden team — please report bugs and feedback
 > [here](https://github.com/Phouydx/Rekka/issues). Graphics, frame-generation, and
 > low-latency features are experimental, so back up your saves and settings before testing. Rekka
@@ -186,7 +186,7 @@ from this repository.
 
 ## Building
 
-Rekka builds on Windows with Visual Studio 2022 (C++ workload), LLVM 20 (`clang-cl`), CMake, Ninja,
+Rekka builds on Windows with Visual Studio 2022 (C++ workload), LLVM 20 (`clang-cl`), CMake 3.31 or newer, Ninja,
 and `glslangValidator` (Vulkan SDK):
 
 ```powershell
@@ -212,5 +212,5 @@ CPU/GPU model, graphics driver version, and log file (`user\log\rekka_log.txt` o
 ## License
 
 GPL-3.0-or-later. See [LICENSE.txt](LICENSE.txt) and [LICENSES/](LICENSES/).
-Rekka is based on [Eden](https://git.eden-emu.dev/eden-emu/eden) v0.2.1; full credit for the core
+Rekka is based on [Eden](https://git.eden-emu.dev/eden-emu/eden); full credit for the core
 emulator goes to the Eden, Sudachi, and yuzu developers.

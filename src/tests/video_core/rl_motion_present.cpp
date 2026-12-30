@@ -168,7 +168,7 @@ struct Presenter {
         if (!frame->image || frame->width != width || frame->height != height) {
             scheduler.Finish();
             present->RecreateFrame(frame, width, height, swapchain.GetImageViewFormat(),
-                                   *render_pass);
+                                   *render_pass, true);
         }
         scheduler.RequestOutsideRenderPassOperationContext();
         const u32 position = (counter++ * 12) % (width - 200);
