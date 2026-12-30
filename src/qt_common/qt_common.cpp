@@ -233,7 +233,10 @@ void Init(QWidget* root) {
     const auto description = std::string(Common::g_scm_desc);
     const auto build_id = std::string(Common::g_build_id);
 
-    const auto rekka_build = fmt::format("Rekka Development Build | {}-{}", branch_name, description);
+    const auto rekka_build =
+        Common::g_is_dev_build
+            ? fmt::format("Rekka Development Build | {}-{}", branch_name, description)
+            : fmt::format("Rekka {} | {}", description, std::string(Common::g_scm_rev));
     const auto override_build =
         fmt::format(fmt::runtime(std::string(Common::g_title_bar_format_idle)), build_id);
     const auto rekka_build_version = override_build.empty() ? rekka_build : override_build;
