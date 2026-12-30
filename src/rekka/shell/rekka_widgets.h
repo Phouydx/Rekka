@@ -131,12 +131,17 @@ private:
     bool muted = false;
 };
 
+class FlowBackground;
+
 class HeroBanner : public QWidget {
     Q_OBJECT
 
 public:
     explicit HeroBanner(QWidget* parent = nullptr);
     ~HeroBanner() override = default;
+
+    /// `corner` is the widget in whose lower right corner the light glows.
+    void SetFlow(FlowBackground* flow_background, const QWidget* corner);
 
     void SetGame(const QString& eyebrow, const QString& title, const QString& meta_line,
                  const QPixmap& cover, bool has_game);
@@ -169,6 +174,9 @@ private:
 
     QString full_title;
     QString full_meta;
+    FlowBackground* flow = nullptr;
+    const QWidget* flow_corner = nullptr;
+    bool has_cover_colors = false;
     QColor ambient_mid;
     QColor ambient_right;
     bool mods_muted = false;

@@ -19,6 +19,7 @@
 #include "ui_loading_screen.h"
 #include "video_core/rasterizer_interface.h"
 #include "rekka/loading_screen.h"
+#include "rekka/shell/flow_background.h"
 
 // Mingw seems to not have QMovie at all. If QMovie is missing then use a single frame instead of an
 // showing the full animation
@@ -66,6 +67,12 @@ LoadingScreen::LoadingScreen(QWidget* parent)
     opacity_effect = new QGraphicsOpacityEffect(this);
     opacity_effect->setOpacity(1);
     ui->fade_parent->setGraphicsEffect(opacity_effect);
+
+    // The logo and the banner of a game are pictures on black, so the background stays between them.
+    auto* flow = new RekkaUI::FlowBackground(this);
+    flow->Attach(ui->fade_parent, {.base = Qt::black,
+                                   .strength = 0.8,
+                                   .fade = RekkaUI::FlowBackground::Fade::Band});
     fadeout_animation = std::make_unique<QPropertyAnimation>(opacity_effect, "opacity");
     fadeout_animation->setDuration(500);
     fadeout_animation->setStartValue(1);

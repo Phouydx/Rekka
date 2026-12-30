@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "rekka/shell/rekka_settings_view.h"
+#include "rekka/shell/flow_background.h"
 
 #include "rekka/configuration/shared_widget.h"
 #include "rekka/shell/rekka_widgets.h"
@@ -222,6 +223,12 @@ SettingsView::SettingsView(Core::System& system_, HotkeyRegistry& registry_,
 }
 
 SettingsView::~SettingsView() = default;
+
+void SettingsView::SetFlow(FlowBackground* flow) {
+    flow->Attach(nav_column,
+                 {.base = QColor(0x16, 0x18, 0x1c), .strength = 0.55, .corner = nav_column});
+    // The pages stay still: they are for reading, and drawing them again and again is slow.
+}
 
 void SettingsView::BuildNavColumn() {
     nav_column = new QFrame(this);

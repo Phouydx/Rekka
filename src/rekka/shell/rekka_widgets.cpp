@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "rekka/shell/flow_background.h"
 #include "rekka/shell/rekka_widgets.h"
 
 #include <algorithm>
@@ -864,6 +865,7 @@ void HeroBanner::SetGame(const QString& eyebrow, const QString& title, const QSt
     const auto [mid, right] = ExtractMoodColors(cover);
     ambient_mid = mid;
     ambient_right = right;
+    has_cover_colors = !cover.isNull();
     update();
 }
 
@@ -895,27 +897,63 @@ void HeroBanner::SetModsMuted(bool muted_state, const QString& tooltip) {
     mods_button->update();
 }
 
+void HeroBanner::SetFlow(FlowBackground* flow_background, const QWidget* corner) {
+    flow = flow_background;
+    flow_corner = corner;
+    flow->AttachSelfPainted(this);
+}
+
 void HeroBanner::paintEvent(QPaintEvent* event) {
     Q_UNUSED(event);
 
     QPainter painter(this);
     const QRect r = rect();
 
-    painter.fillRect(r, QColor(0x12, 0x14, 0x17));
+    const QColor base(0x12, 0x14, 0x17);
+    const bool flowing = flow != nullptr && FlowBackground::IsEnabled();
 
-    if (r.width() > 0 && r.height() > 0) {
+    // The small picture of the background reaches a little over the edge.
+    const QRect over_edge = r.adjusted(-100, -100, 100, 100);
+
+    // Over the moving background the colors of the cover are only a tint.
+    const auto paint_wash = [&](QPainter& target) {
         QLinearGradient wash(0.0, 0.0, static_cast<qreal>(r.width()), 0.0);
         QColor transparent_mid(ambient_mid.red(), ambient_mid.green(), ambient_mid.blue(), 0);
-        QColor mid_stop(ambient_mid.red(), ambient_mid.green(), ambient_mid.blue(), 145);
-        QColor right_stop(ambient_right.red(), ambient_right.green(), ambient_right.blue(), 215);
+        QColor mid_stop(ambient_mid.red(), ambient_mid.green(), ambient_mid.blue(),
+                        flowing ? 0 : 145);
+        QColor right_stop(ambient_right.red(), ambient_right.green(), ambient_right.blue(),
+                          flowing ? 50 : 215);
 
         wash.setColorAt(0.0, transparent_mid);
         wash.setColorAt(0.30, transparent_mid);
         wash.setColorAt(0.64, mid_stop);
         wash.setColorAt(1.0, right_stop);
-        painter.fillRect(r, wash);
+        target.fillRect(over_edge, wash);
+    };
+
+    if (flowing) {
+        flow->Paint(painter, this, {.base = base, .corner = flow_corner}, [&](QPainter& layer) {
+            // Keeps the texts on the left easy to read.
+            QLinearGradient shade(0.0, 0.0, static_cast<qreal>(r.width()), 0.0);
+            for (const auto& [at, percent] :
+                 {std::pair{0.0, 70}, {0.33, 48}, {0.67, 12}, {1.0, 18}}) {
+                shade.setColorAt(at, QColor(0x0a, 0x07, 0x08, percent * 255 / 100));
+            }
+            layer.fillRect(over_edge, shade);
+            if (has_cover_colors) {
+                paint_wash(layer);
+            }
+        });
+    } else {
+        painter.fillRect(r, base);
+        if (r.width() > 0 && r.height() > 0) {
+            paint_wash(painter);
+        }
     }
 
+    if (flowing) {
+        flow->PaintGrain(painter, this);
+    }
     painter.fillRect(QRect(0, r.height() - 1, r.width(), 1), QColor(0x22, 0x25, 0x2c));
 }
 
@@ -939,8 +977,8 @@ void HeroBanner::UpdateTextElision() {
 }
 
 std::pair<QColor, QColor> HeroBanner::ExtractMoodColors(const QPixmap& cover) {
-    const QColor fallback_mid(0x26, 0x34, 0x2e);
-    const QColor fallback_right(0x8e, 0x88, 0x4e);
+    const QColor fallback_mid(0x2a, 0x14, 0x17);
+    const QColor fallback_right(0x8e, 0x1c, 0x1e);
 
     if (cover.isNull() || cover.width() <= 0 || cover.height() <= 0) {
         return {fallback_mid, fallback_right};

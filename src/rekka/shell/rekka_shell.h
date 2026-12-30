@@ -36,6 +36,8 @@ namespace RekkaUI {
 
 class SettingsView;
 
+class FlowBackground;
+
 class RekkaShell : public QWidget {
     Q_OBJECT
 
@@ -60,6 +62,9 @@ public:
     void RefreshSettings();
     void SetModsMuted(bool muted, const QString& tooltip = {});
     void SetCheatsMuted(bool muted, const QString& tooltip = {});
+
+    /// Holds the moving background still, so a running game gets all of the computer.
+    void SetBackgroundPaused(bool paused);
 
     void ClearSearch();
     void FocusSearch();
@@ -104,6 +109,7 @@ private:
     void RetranslateUI();
     QString FormatMetaLine(const GameList::SelectedGameInfo& info) const;
 
+    FlowBackground* flow = nullptr;
     QFrame* nav_rail = nullptr;
     QLabel* logo_label = nullptr;
     NavRailButton* nav_library = nullptr;
