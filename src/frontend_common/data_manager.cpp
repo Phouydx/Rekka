@@ -20,8 +20,8 @@ constexpr const char* UNFINISHED = ".unfinished";
 
 const fs::path GetDataDir(DataDir dir, const std::string &user_id)
 {
-    const fs::path nand_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::NANDDir);
-    const fs::path save_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::SaveDir);
+    const fs::path nand_dir = Common::FS::GetRekkaPath(Common::FS::RekkaPath::NANDDir);
+    const fs::path save_dir = Common::FS::GetRekkaPath(Common::FS::RekkaPath::SaveDir);
 
     switch (dir) {
     case DataDir::Saves:
@@ -33,9 +33,9 @@ const fs::path GetDataDir(DataDir dir, const std::string &user_id)
         // that contains profile data and other stuff
         return (nand_dir / "system" / "Contents" / "registered").string();
     case DataDir::Mods:
-        return Common::FS::GetEdenPathString(Common::FS::EdenPath::LoadDir);
+        return Common::FS::GetRekkaPathString(Common::FS::RekkaPath::LoadDir);
     case DataDir::Shaders:
-        return Common::FS::GetEdenPathString(Common::FS::EdenPath::ShaderDir);
+        return Common::FS::GetRekkaPathString(Common::FS::RekkaPath::ShaderDir);
     default:
         UNIMPLEMENTED();
     }

@@ -73,7 +73,7 @@ android {
         externalNativeBuild {
             cmake {
                 val extraCMakeArgs =
-                    (project.findProperty("YUZU_ANDROID_ARGS") as String?)?.split("\\s+".toRegex())
+                    (project.findProperty("REKKA_ANDROID_ARGS") as String?)?.split("\\s+".toRegex())
                         ?: emptyList()
 
                 arguments.addAll(
@@ -81,12 +81,12 @@ android {
                         "-DENABLE_QT=0", // Don't use QT
                         "-DENABLE_WEB_SERVICE=1", // Enable web service
                         "-DANDROID_ARM_NEON=true", // cryptopp requires Neon to work
-                        "-DYUZU_USE_CPM=ON",
+                        "-DREKKA_USE_CPM=ON",
                         "-DCPMUTIL_FORCE_BUNDLED=ON",
-                        "-DYUZU_USE_BUNDLED_FFMPEG=ON",
+                        "-DREKKA_USE_BUNDLED_FFMPEG=ON",
                         "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
                         "-DBUILD_TESTING=OFF",
-                        "-DYUZU_TESTS=OFF",
+                        "-DREKKA_TESTS=OFF",
                         "-DDYNARMIC_TESTS=OFF",
                         *extraCMakeArgs.toTypedArray()
                     )
@@ -225,7 +225,7 @@ android {
 
             externalNativeBuild {
                 cmake {
-                    arguments.add("-DYUZU_LEGACY=ON")
+                    arguments.add("-DREKKA_LEGACY=ON")
                 }
             }
 

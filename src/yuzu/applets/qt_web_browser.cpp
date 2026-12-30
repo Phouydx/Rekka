@@ -9,7 +9,7 @@
 
 #include "common/logging.h"
 
-#ifdef YUZU_USE_QT_WEB_ENGINE
+#ifdef REKKA_USE_QT_WEB_ENGINE
 #include <bit>
 
 #include <QApplication>
@@ -28,7 +28,7 @@
 #include "yuzu/applets/qt_web_browser.h"
 #include "yuzu/main_window.h"
 
-#ifdef YUZU_USE_QT_WEB_ENGINE
+#ifdef REKKA_USE_QT_WEB_ENGINE
 
 #include "common/fs/path_util.h"
 #include "core/core.h"
@@ -66,7 +66,7 @@ QtNXWebEngineView::QtNXWebEngineView(QWidget* parent, Core::System& system,
       default_profile{QWebEngineProfile::defaultProfile()},
       global_settings{default_profile->settings()} {
     default_profile->setPersistentStoragePath(QString::fromStdString(Common::FS::PathToUTF8String(
-        Common::FS::GetEdenPath(Common::FS::EdenPath::EdenDir) / "qtwebengine")));
+        Common::FS::GetRekkaPath(Common::FS::RekkaPath::RekkaDir) / "qtwebengine")));
 
     QWebEngineScript gamepad;
     QWebEngineScript window_nx;
@@ -225,7 +225,7 @@ void QtNXWebEngineView::HandleWindowFooterButtonPressedOnce() {
             const auto button_index = std::countr_zero(static_cast<u64>(button));
 
             page()->runJavaScript(
-                QStringLiteral("yuzu_key_callbacks[%1] == null;").arg(button_index),
+                QStringLiteral("rekka_key_callbacks[%1] == null;").arg(button_index),
                 [this, button](const QVariant& variant) {
                     if (variant.toBool()) {
                         switch (button) {
@@ -248,7 +248,7 @@ void QtNXWebEngineView::HandleWindowFooterButtonPressedOnce() {
                 });
 
             page()->runJavaScript(
-                QStringLiteral("if (yuzu_key_callbacks[%1] != null) { yuzu_key_callbacks[%1](); }")
+                QStringLiteral("if (rekka_key_callbacks[%1] != null) { rekka_key_callbacks[%1](); }")
                     .arg(button_index));
         }
     };
@@ -332,7 +332,7 @@ void QtNXWebEngineView::LoadExtractedFonts() {
     QWebEngineScript load_nx_font;
 
     auto fonts_dir_str = Common::FS::PathToUTF8String(
-        Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "fonts/");
+        Common::FS::GetRekkaPath(Common::FS::RekkaPath::CacheDir) / "fonts/");
 
     std::replace(fonts_dir_str.begin(), fonts_dir_str.end(), '\\', '/');
 

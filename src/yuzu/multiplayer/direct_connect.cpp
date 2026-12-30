@@ -41,7 +41,7 @@ DirectConnectWindow::DirectConnectWindow(Core::System& system_, QWidget* parent)
     const QString nick = ui->nickname->text().trimmed();
     if (nick.isEmpty() || nick.compare(QStringLiteral("Eden"), Qt::CaseInsensitive) == 0 ||
         nick.compare(QStringLiteral("yuzu"), Qt::CaseInsensitive) == 0) {
-        const QString web_user = QString::fromStdString(Settings::values.eden_username.GetValue());
+        const QString web_user = QString::fromStdString(Settings::values.rekka_username.GetValue());
         if (!web_user.isEmpty() &&
             web_user.compare(QStringLiteral("Eden"), Qt::CaseInsensitive) != 0) {
             ui->nickname->setText(web_user);

@@ -73,7 +73,7 @@ Lobby::Lobby(QWidget* parent, QStandardItemModel* list,
                trimmed.compare(QStringLiteral("Rekka"), Qt::CaseInsensitive) == 0;
     };
     if (is_legacy_default(ui->nickname->text())) {
-        const QString web_user = QString::fromStdString(Settings::values.eden_username.GetValue());
+        const QString web_user = QString::fromStdString(Settings::values.rekka_username.GetValue());
         const QString profile_user = QString::fromStdString(GetProfileUsername());
         if (!is_legacy_default(web_user)) {
             ui->nickname->setText(web_user);
@@ -196,11 +196,11 @@ void Lobby::OnJoinRoom(const QModelIndex& source) {
     QFuture<void> f = QtConcurrent::run([nickname, ip, port, password, verify_uid] {
         std::string token;
 #ifdef ENABLE_WEB_SERVICE
-        if (!Settings::values.eden_username.GetValue().empty() &&
-            !Settings::values.eden_token.GetValue().empty()) {
+        if (!Settings::values.rekka_username.GetValue().empty() &&
+            !Settings::values.rekka_token.GetValue().empty()) {
             WebService::Client client(Settings::values.web_api_url.GetValue(),
-                                      Settings::values.eden_username.GetValue(),
-                                      Settings::values.eden_token.GetValue());
+                                      Settings::values.rekka_username.GetValue(),
+                                      Settings::values.rekka_token.GetValue());
             token = client.GetExternalJWT(verify_uid).returned_data;
             if (token.empty()) {
                 LOG_ERROR(WebService, "Could not get external JWT, verification may fail");

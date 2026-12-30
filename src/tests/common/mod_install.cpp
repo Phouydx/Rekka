@@ -30,10 +30,10 @@ std::string ReadText(const std::filesystem::path& path) {
 TEST_CASE("Mods: A failed install keeps the installed mod", "[common]") {
     constexpr u64 program_id = 0x0100000000001000;
     const auto folder = std::filesystem::temp_directory_path() / "rekka-mod-install-test";
-    const auto previous = Common::FS::GetEdenPath(Common::FS::EdenPath::LoadDir);
+    const auto previous = Common::FS::GetRekkaPath(Common::FS::RekkaPath::LoadDir);
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder / "load");
-    Common::FS::SetEdenPath(Common::FS::EdenPath::LoadDir, folder / "load");
+    Common::FS::SetRekkaPath(Common::FS::RekkaPath::LoadDir, folder / "load");
 
     const auto source = folder / "source" / "Mod";
     const auto installed = folder / "load" / "0100000000001000" / "Mod" / "romfs" / "file.txt";
@@ -67,7 +67,7 @@ TEST_CASE("Mods: A failed install keeps the installed mod", "[common]") {
 #endif
     CHECK_FALSE(std::filesystem::exists(folder / "load" / "0100000000001000.installing"));
 
-    Common::FS::SetEdenPath(Common::FS::EdenPath::LoadDir, previous);
+    Common::FS::SetRekkaPath(Common::FS::RekkaPath::LoadDir, previous);
     std::filesystem::remove_all(folder);
 }
 

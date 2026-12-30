@@ -649,7 +649,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
     const std::wstring self = SelfPath();
     RetireAllOldCores(dir, cache, self);
-    // Tells the core which program to point game shortcuts at (GetEdenCommand).
+    // Tells the core which program to point game shortcuts at (GetRekkaCommand).
     SetEnvironmentVariableW(L"REKKA_LAUNCHER", self.c_str());
 
     STARTUPINFOW si{};

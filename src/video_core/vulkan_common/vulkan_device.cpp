@@ -404,7 +404,7 @@ constexpr std::array<char, 8> STATIC_CACHE_MAGIC_NUMBER{'e', 'd', 'e', 'n', 's',
 constexpr u32 STATIC_CACHE_VERSION = 1;
 
 std::filesystem::path StaticPipelineCacheFilename() {
-    const auto shader_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::ShaderDir);
+    const auto shader_dir = Common::FS::GetRekkaPath(Common::FS::RekkaPath::ShaderDir);
     if (!Common::FS::CreateDir(shader_dir)) {
         return {};
     }
@@ -1767,7 +1767,7 @@ void Device::CollectPhysicalMemoryInfo() {
         }
         device_access_memory += mem_properties.memoryHeaps[element].size;
     }
-#ifndef YUZU_LEGACY
+#ifndef REKKA_LEGACY
     // Keep uncapped startup limits separate so legacy and buffer thresholds never change.
     if (extensions.memory_budget && valid_heap_memory.size() == 1 &&
         properties.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) {

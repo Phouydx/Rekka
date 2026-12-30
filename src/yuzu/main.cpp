@@ -5,7 +5,7 @@
 #include <QGuiApplication>
 #include "startup_checks.h"
 
-#if YUZU_ROOM
+#if REKKA_ROOM
 #include <cstring>
 #include "dedicated_room/yuzu_room.h"
 #endif
@@ -83,7 +83,7 @@ static Qt::HighDpiScaleFactorRoundingPolicy GetHighDpiRoundingPolicy() {
 int main(int argc, char* argv[]) {
     // PGO training builds: flush profile counters every 2 minutes (no-op otherwise).
     Common::Pgo::StartPeriodicFlush();
-#if YUZU_ROOM
+#if REKKA_ROOM
     bool launch_room = false;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--room") == 0) {
@@ -108,7 +108,7 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-#ifdef YUZU_CRASH_DUMPS
+#ifdef REKKA_CRASH_DUMPS
     Breakpad::InstallCrashHandler();
 #else
     InstallCrashReport();

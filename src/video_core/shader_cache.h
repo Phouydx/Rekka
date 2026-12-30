@@ -39,8 +39,8 @@ struct ShaderInfo {
 };
 
 class ShaderCache : public VideoCommon::ChannelSetupCaches<VideoCommon::ChannelInfo> {
-    static constexpr u64 YUZU_PAGEBITS = 14;
-    static constexpr u64 YUZU_PAGESIZE = u64(1) << YUZU_PAGEBITS;
+    static constexpr u64 REKKA_PAGEBITS = 14;
+    static constexpr u64 REKKA_PAGESIZE = u64(1) << REKKA_PAGEBITS;
 
     static constexpr size_t NUM_PROGRAMS = 6;
 

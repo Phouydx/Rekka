@@ -14,16 +14,16 @@ class RyujinxDialog : public QDialog {
     Q_OBJECT
 
 public:
-    explicit RyujinxDialog(std::filesystem::path eden_path, std::filesystem::path ryu_path,
+    explicit RyujinxDialog(std::filesystem::path rekka_path, std::filesystem::path ryu_path,
                            QWidget* parent = nullptr);
     ~RyujinxDialog();
 
 private slots:
-    void fromEden();
+    void fromRekka();
     void fromRyujinx();
 
 private:
     Ui::RyujinxDialog* ui;
-    std::filesystem::path m_eden;
+    std::filesystem::path m_rekka;
     std::filesystem::path m_ryu;
 };

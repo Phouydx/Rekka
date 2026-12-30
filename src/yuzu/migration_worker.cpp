@@ -24,13 +24,13 @@ void MigrationWorker::process() {
         return QString::fromStdU16String(path.u16string());
     };
     const fs::path legacy_user_dir = selected_emu.get_user_dir();
-    const fs::path eden_dir = GetEdenPath(EdenPath::EdenDir);
+    const fs::path rekka_dir = GetRekkaPath(RekkaPath::RekkaDir);
 
-    std::vector<ImportFolder> folders{{legacy_user_dir, eden_dir}};
+    std::vector<ImportFolder> folders{{legacy_user_dir, rekka_dir}};
     // On Windows, cache and config are already children of the root directory.
 #ifndef _WIN32
-    const fs::path config_dir = GetEdenPath(EdenPath::ConfigDir);
-    const fs::path cache_dir = GetEdenPath(EdenPath::CacheDir);
+    const fs::path config_dir = GetRekkaPath(RekkaPath::ConfigDir);
+    const fs::path cache_dir = GetRekkaPath(RekkaPath::CacheDir);
     if (fs::is_directory(selected_emu.get_config_dir())) {
         folders.push_back({selected_emu.get_config_dir(), config_dir});
     }
@@ -61,7 +61,7 @@ void MigrationWorker::process() {
     }
 
     if (strategy == MigrationStrategy::Link) {
-        QString links = show(eden_dir);
+        QString links = show(rekka_dir);
         for (std::size_t i = 1; i < folders.size(); ++i) {
             links.append(QStringLiteral("\n") + show(folders[i].to));
         }
@@ -80,7 +80,7 @@ void MigrationWorker::process() {
 
     // Delete and re-create shader dir
     if (clear_shader_cache) {
-        const fs::path shader_dir = GetEdenPath(EdenPath::ShaderDir);
+        const fs::path shader_dir = GetRekkaPath(RekkaPath::ShaderDir);
         std::error_code ec; // old shaders are no reason to fail
         fs::remove_all(shader_dir, ec);
         fs::create_directory(shader_dir, ec);

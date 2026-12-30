@@ -325,14 +325,14 @@ void LaunchRoom(int argc, char** argv, bool called_by_option) {
             LOG_INFO(Network, "Hosting a public room");
             Settings::values.web_api_url = web_api_url;
             PadToken(token);
-            Settings::values.eden_username = UsernameFromDisplayToken(token);
-            username = Settings::values.eden_username.GetValue();
-            Settings::values.eden_token = TokenFromDisplayToken(token);
+            Settings::values.rekka_username = UsernameFromDisplayToken(token);
+            username = Settings::values.rekka_username.GetValue();
+            Settings::values.rekka_token = TokenFromDisplayToken(token);
         } else {
             LOG_INFO(Network, "Hosting a public room");
             Settings::values.web_api_url = web_api_url;
-            Settings::values.eden_username = username;
-            Settings::values.eden_token = token;
+            Settings::values.rekka_username = username;
+            Settings::values.rekka_token = token;
         }
     }
 

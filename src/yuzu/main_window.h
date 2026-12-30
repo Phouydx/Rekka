@@ -401,7 +401,7 @@ private slots:
     void OnInstallFirmwareFromZIP();
     void OnInstallDecryptionKeys();
     void OnAbout();
-    void OnEdenDependencies();
+    void OnRekkaDependencies();
     void OnDataDialog();
     void OnToggleFilterBar();
     void OnToggleStatusBar();
@@ -625,7 +625,7 @@ private:
     static std::array<int, 3> sig_interrupt_fds;
 #endif
 
-    std::filesystem::path GetEdenCommand();
+    std::filesystem::path GetRekkaCommand();
 
     void CreateShortcut(const std::string& game_path, const u64 program_id,
                         const std::string& game_title, QtCommon::Game::ShortcutTarget target,
