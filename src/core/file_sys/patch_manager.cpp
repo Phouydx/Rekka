@@ -516,7 +516,7 @@ std::vector<u8> PatchManager::PatchNSO(const std::vector<u8>& nso, const std::st
     const auto patches = CollectPatches(patch_dirs, build_id);
 
     auto out = nso;
-    // SD card text patches first, so a mod in Eden's own load folder still has the last word.
+    // SD card text patches first, so a mod in Rekka's own load folder still has the last word.
     for (const auto& patch_file : CollectSDMCTextPatches(build_id)) {
         LOG_INFO(Loader, "    - Applying IPSwitch patch \"{}\" from SDMC", patch_file->GetName());
         const IPSwitchCompiler compiler{patch_file};

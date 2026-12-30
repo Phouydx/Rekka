@@ -224,7 +224,7 @@ else()
     if (REKKA_STATIC_BUILD AND NOT APPLE AND NOT MSVC)
         add_compile_options(-static)
 
-        # yuzu-cmd requires us to explicitly link libpthread, libgcc, and libstdc++ as static
+        # rekka-cmd requires us to explicitly link libpthread, libgcc, and libstdc++ as static
         add_link_options(-Wl,-Bstatic -static -lpthread)
         add_link_options(-static-libgcc -static-libstdc++)
     endif()
@@ -256,8 +256,8 @@ if (REKKA_ROOM)
 endif()
 
 if (REKKA_ROOM_STANDALONE)
-    add_subdirectory(yuzu_room_standalone)
-    set_target_properties(yuzu-room PROPERTIES OUTPUT_NAME "rekka-room")
+    add_subdirectory(rekka_room_standalone)
+    set_target_properties(rekka-room PROPERTIES OUTPUT_NAME "rekka-room")
 endif()
 
 if (REKKA_STATIC_ROOM)
@@ -280,13 +280,13 @@ if (REKKA_TESTS)
 endif()
 
 if (REKKA_CMD)
-    add_subdirectory(yuzu_cmd)
-    set_target_properties(yuzu-cmd PROPERTIES OUTPUT_NAME "rekka-cli")
+    add_subdirectory(rekka_cmd)
+    set_target_properties(rekka-cmd PROPERTIES OUTPUT_NAME "rekka-cli")
 endif()
 
 if (ENABLE_QT)
     add_subdirectory(qt_common)
-    add_subdirectory(yuzu)
+    add_subdirectory(rekka)
 endif()
 
 if (ENABLE_WEB_SERVICE)

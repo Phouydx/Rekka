@@ -146,7 +146,7 @@ Rekka moved from Eden v0.2.1 to Eden's development version of October 8, 2026. W
 - *Memory Layout* lists *12GB DRAM* without the legacy *(Unsafe)* tag.
 - **Performance Monitor & Bottleneck Analyzer:** Customizable tabbed monitor with continuously
   scrolling FPS, frame-time, and VRAM graphs, latency and bottleneck breakdowns, and CSV recording.
-  `src/yuzu/render/rl_monitor.cpp` paints at ~30 Hz, fixes the main chart at 608x328 px (546x264 px
+  `src/rekka/render/rl_monitor.cpp` paints at ~30 Hz, fixes the main chart at 608x328 px (546x264 px
   plot, matching the in-game overlay) and the two compact charts at 300x176 px, keeps frame time on
   a fixed 0–100 ms scale with 16.7/33.3 ms reference lines, and lets FPS, VRAM, and counter ranges
   grow only when exceeded.
@@ -170,7 +170,7 @@ Windows build (`clang-cl` + ThinLTO + optional PGO):
 # Visual Studio 2022 (C++ workload), LLVM 20, CMake, Ninja, glslangValidator on PATH
 .\tools\fork\build-windows-clangcl.ps1 -ProfData path\to\rekka.profdata
 .\tools\fork\build-windows-clangcl.ps1 -ProfData path\to\rekka.profdata -Arch x86-64-v3 -BuildDir build-clangcl-v3
-.\tools\fork\build-launcher.ps1 -Zen4Bin build-clangcl\bin\eden.exe -V3Bin build-clangcl-v3\bin\eden.exe -LLVM C:\path\to\LLVM
+.\tools\fork\build-launcher.ps1 -Zen4Bin build-clangcl\bin\rekka.exe -V3Bin build-clangcl-v3\bin\rekka.exe -LLVM C:\path\to\LLVM
 ```
 
 - Omit `-ProfData` for a standard ThinLTO release build.

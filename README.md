@@ -197,7 +197,7 @@ and `glslangValidator` (Vulkan SDK):
 .\tools\fork\build-windows-clangcl.ps1 -Arch x86-64-v3 -BuildDir build-clangcl-v3
 
 # Single-file dual-core launcher (outputs Rekka.exe)
-.\tools\fork\build-launcher.ps1 -Zen4Bin build-clangcl\bin\eden.exe -V3Bin build-clangcl-v3\bin\eden.exe -LLVM C:\path\to\LLVM
+.\tools\fork\build-launcher.ps1 -Zen4Bin build-clangcl\bin\rekka.exe -V3Bin build-clangcl-v3\bin\rekka.exe -LLVM C:\path\to\LLVM
 ```
 
 See [FORK.md](FORK.md#building) for PGO profile recording, path remapping details, and full technical

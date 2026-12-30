@@ -69,7 +69,7 @@ public:
         has_source = false;
     }
 
-    /// Call when a paused game continues: frames queued before now waited for the user, not for Eden.
+    /// Call when a paused game continues: frames queued before now waited for the user, not for Rekka.
     void Resume(Clock::time_point now = Clock::now()) {
         std::scoped_lock lock{mutex};
         ignore_before_ns = std::chrono::nanoseconds(now.time_since_epoch()).count();

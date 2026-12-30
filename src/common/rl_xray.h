@@ -192,8 +192,8 @@ enum class Limit {
     Unknown,      ///< Not enough data
     None,         ///< Nothing is maxed out: a frame rate cap, or parts waiting for each other
     GameCpu,      ///< An emulated CPU core never rests
-    RenderThread, ///< Eden's GPU thread never rests
-    Worker,       ///< Eden's Vulkan worker never rests
+    RenderThread, ///< Rekka's GPU thread never rests
+    Worker,       ///< Rekka's Vulkan worker never rests
     GraphicsCard, ///< The graphics card never rests
     Shaders,      ///< Rekka waits for new shaders
 };

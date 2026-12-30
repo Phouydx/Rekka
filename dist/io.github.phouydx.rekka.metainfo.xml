@@ -34,7 +34,7 @@ SPDX-License-Identifier: CC0-1.0
   <url type="contribute">https://github.com/Phouydx/Rekka/blob/main/CONTRIBUTING.md</url>
   <launchable type="desktop-id">io.github.phouydx.rekka.desktop</launchable>
   <provides>
-    <binary>eden</binary>
+    <binary>rekka</binary>
     <binary>rekka-cli</binary>
   </provides>
   <supports>
