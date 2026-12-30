@@ -466,18 +466,31 @@ void ToggleStandardMode() {
     SetSpeedMode(SpeedMode::Standard);
 }
 
+static void ToggleSpeedMode(SpeedMode mode) {
+    /// Whether the speed was limited before turbo or slow speed was switched on.
+    static bool limited_before = true;
+
+    const auto current = values.current_speed_mode.GetValue();
+    if (current == SpeedMode::Standard) {
+        limited_before = values.use_speed_limit.GetValue();
+    }
+    if (current != mode) {
+        SetSpeedMode(mode);
+        return;
+    }
+    SetSpeedMode(SpeedMode::Standard);
+    // Turbo and slow speed need the limit. If it is off by now, it was switched off in the settings.
+    if (values.use_speed_limit.GetValue()) {
+        values.use_speed_limit.SetValue(limited_before);
+    }
+}
+
 void ToggleTurboMode() {
-    if (values.current_speed_mode.GetValue() != SpeedMode::Turbo)
-        SetSpeedMode(SpeedMode::Turbo);
-    else
-        SetSpeedMode(SpeedMode::Standard);
+    ToggleSpeedMode(SpeedMode::Turbo);
 }
 
 void ToggleSlowMode() {
-    if (values.current_speed_mode.GetValue() != SpeedMode::Slow)
-        SetSpeedMode(SpeedMode::Slow);
-    else
-        SetSpeedMode(SpeedMode::Standard);
+    ToggleSpeedMode(SpeedMode::Slow);
 }
 
 void EndSpeedMode() {
