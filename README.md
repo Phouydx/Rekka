@@ -23,6 +23,7 @@ standard cheat-file compatibility, and two PGO-optimized CPU cores in a single e
 
 <p align="center">
   <a href="https://github.com/Phouydx/Rekka/releases/latest">Download</a> |
+  <a href="#screenshots">Screenshots</a> |
   <a href="#features">Features</a> |
   <a href="#requirements">Requirements</a> |
   <a href="#installation">Installation</a> |
@@ -47,6 +48,21 @@ shadow rendering, and a cohesive native desktop experience. Its PGO profile was 
 monitoring features work across the Nintendo Switch library.
 
 Rekka does **not** include games, encryption keys, or firmware.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td><img alt="Library with game covers and the last played game at the top" src="docs/images/library.png"></td>
+    <td><img alt="Performance settings" src="docs/images/settings.png"></td>
+  </tr>
+  <tr>
+    <td><img alt="Graphics Suite with frame generation switched on" src="docs/images/graphics-suite.png"></td>
+    <td><img alt="A game starting, with the in-game bar at the top" src="docs/images/game-bar.png"></td>
+  </tr>
+</table>
+
+The games shown are made-up examples.
 
 ## Features
 
