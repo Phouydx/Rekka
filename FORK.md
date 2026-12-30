@@ -27,6 +27,11 @@ top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV l
 - Home and Capture presses on two controllers at the same moment no longer get mixed up.
 - An impossibly large image from a broken command is left out instead of closing the program.
 
+**Removed:** ten fixes that 1.2.0 had copied from other developers. Problems they solved may come
+back: crashes or wrong graphics in Civilization VII and Disco Elysium, a hang at the start of
+Borderlands 2, wrong graphics in Metal Gear Rising, faulty VP9 videos, and short stutters in games
+that load many ASTC textures.
+
 ## Changes in 1.2.0
 
 ### Updated core
