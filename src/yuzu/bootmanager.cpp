@@ -17,7 +17,7 @@
 #include "qt_common/config/uisettings.h"
 #include "qt_common/abstract/frontend.h"
 
-#if YUZU_USE_QT_MULTIMEDIA
+#if REKKA_USE_QT_MULTIMEDIA
 #include <QCamera>
 #include <QImageCapture>
 #include <QMediaCaptureSession>
@@ -590,7 +590,7 @@ void GRenderWindow::TouchEndEvent() {
 }
 
 void GRenderWindow::InitializeCamera() {
-#if YUZU_USE_QT_MULTIMEDIA
+#if REKKA_USE_QT_MULTIMEDIA
     constexpr auto camera_update_ms = std::chrono::milliseconds{50}; // (50ms, 20Hz)
     if (!Settings::values.enable_ir_sensor) {
         return;
@@ -641,7 +641,7 @@ void GRenderWindow::InitializeCamera() {
 }
 
 void GRenderWindow::FinalizeCamera() {
-#if YUZU_USE_QT_MULTIMEDIA
+#if REKKA_USE_QT_MULTIMEDIA
     if (camera_timer) {
         camera_timer->stop();
     }
@@ -652,7 +652,7 @@ void GRenderWindow::FinalizeCamera() {
 }
 
 void GRenderWindow::RequestCameraCapture() {
-#if YUZU_USE_QT_MULTIMEDIA
+#if REKKA_USE_QT_MULTIMEDIA
     if (!Settings::values.enable_ir_sensor) {
         return;
     }
@@ -673,7 +673,7 @@ void GRenderWindow::RequestCameraCapture() {
 }
 
 void GRenderWindow::OnCameraCapture(int requestId, const QImage& img) {
-#if YUZU_USE_QT_MULTIMEDIA
+#if REKKA_USE_QT_MULTIMEDIA
     // TODO: Capture directly in the format and resolution needed
     const auto camera_width = input_subsystem->GetCamera()->getImageWidth();
     const auto camera_height = input_subsystem->GetCamera()->getImageHeight();

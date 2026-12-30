@@ -60,7 +60,7 @@ if ($ProfData) {
     $link += '/DEBUG:FULL', '/PDBALTPATH:%_PDB%'
 } elseif ($Instrument) {
     New-Item -ItemType Directory -Force $ProfileDir | Out-Null
-    $f += "/clang:-fprofile-generate=$($ProfileDir -replace '\\', '/')", '-DEDEN_PGO_INSTRUMENTED'
+    $f += "/clang:-fprofile-generate=$($ProfileDir -replace '\\', '/')", '-DREKKA_PGO_INSTRUMENTED'
     $rt = Get-ChildItem "$LLVM\lib\clang\*\lib\windows\clang_rt.profile-x86_64.lib" | Select-Object -First 1
     if (-not $rt) { throw 'clang_rt.profile-x86_64.lib not found under the LLVM install.' }
     $link += "/LIBPATH:$($rt.DirectoryName -replace '\\', '/')", 'clang_rt.profile-x86_64.lib'
@@ -85,11 +85,11 @@ cmake -S $src -B $BuildDir -G Ninja `
     -DCMAKE_RC_COMPILER="$("$LLVM\bin\llvm-rc.exe" -replace '\\','/')" `
     -DCMAKE_C_FLAGS="$flags" -DCMAKE_CXX_FLAGS="$flags" `
     -DCMAKE_EXE_LINKER_FLAGS="$($link -join ' ')" `
-    -DENABLE_LTO=ON -DBUILD_TESTING=OFF -DYUZU_TESTS=OFF `
+    -DENABLE_LTO=ON -DBUILD_TESTING=OFF -DREKKA_TESTS=OFF `
     -DENABLE_UPDATE_CHECKER=OFF -DUSE_DISCORD_PRESENCE=OFF `
-    -DYUZU_USE_BUNDLED_QT=ON -DYUZU_USE_BUNDLED_FFMPEG=ON -DYUZU_USE_BUNDLED_OPENSSL=ON -DYUZU_USE_BUNDLED_SIRIT=ON `
+    -DREKKA_USE_BUNDLED_QT=ON -DREKKA_USE_BUNDLED_FFMPEG=ON -DREKKA_USE_BUNDLED_OPENSSL=ON -DREKKA_USE_BUNDLED_SIRIT=ON `
     -DREKKA_CORE_V3="$(if ($Arch -eq 'x86-64-v3') { 'ON' } else { 'OFF' })" `
-    -DYUZU_CMD=ON -DCPMUTIL_FORCE_BUNDLED=ON @CMakeArgs
+    -DREKKA_CMD=ON -DCPMUTIL_FORCE_BUNDLED=ON @CMakeArgs
 if ($LASTEXITCODE) { throw "cmake configure failed ($LASTEXITCODE)" }
 ninja -j $Jobs -C $BuildDir
 if ($LASTEXITCODE) { throw "build failed ($LASTEXITCODE)" }

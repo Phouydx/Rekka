@@ -236,12 +236,12 @@ void EmuWindow_SDL3::SetWindowIcon() {
 #if defined(__EMSCRIPTEN__) || defined(__wasi__)
     // Icons do not work yet
 #else
-    SDL_IOStream* const yuzu_icon_stream = SDL_IOFromConstMem((void*)yuzu_icon, yuzu_icon_size);
-    if (yuzu_icon_stream == nullptr) {
+    SDL_IOStream* const rekka_icon_stream = SDL_IOFromConstMem((void*)rekka_icon, rekka_icon_size);
+    if (rekka_icon_stream == nullptr) {
         LOG_WARNING(Frontend, "Failed to create Rekka icon stream.");
         return;
     }
-    SDL_Surface* const window_icon = SDL_LoadBMP_IO(yuzu_icon_stream, true);
+    SDL_Surface* const window_icon = SDL_LoadBMP_IO(rekka_icon_stream, true);
     if (window_icon == nullptr) {
         LOG_WARNING(Frontend, "Failed to read BMP from stream.");
         return;

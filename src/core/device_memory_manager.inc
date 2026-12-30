@@ -141,7 +141,7 @@ struct EmptyAllocator {
 template <typename DTraits>
 struct DeviceMemoryManagerAllocator {
     static constexpr size_t device_virtual_bits = DTraits::device_virtual_bits;
-    static constexpr DAddr first_address = 1ULL << Memory::YUZU_PAGEBITS;
+    static constexpr DAddr first_address = 1ULL << Memory::REKKA_PAGEBITS;
     static constexpr DAddr max_device_area = 1ULL << device_virtual_bits;
 
     DeviceMemoryManagerAllocator() : main_allocator(first_address) {}
@@ -176,8 +176,8 @@ DeviceMemoryManager<Traits>::DeviceMemoryManager(const DeviceMemory& device_memo
     // backing memory, for every memory layout. Sizing it to fixed bit counts
     // (32/33 bits = 4/8 GiB) makes physical pages above 8 GiB index out of bounds
     // in the 10 GiB and 12 GiB layouts, corrupting adjacent allocations.
-    , compressed_device_addr(Common::DivCeilLog2(device_memory_.buffer.BackingSize(), Memory::YUZU_PAGEBITS))
-    , tracked_entries(device_as_size >> Memory::YUZU_PAGEBITS)
+    , compressed_device_addr(Common::DivCeilLog2(device_memory_.buffer.BackingSize(), Memory::REKKA_PAGEBITS))
+    , tracked_entries(device_as_size >> Memory::REKKA_PAGEBITS)
 {
     impl = std::make_unique<DeviceMemoryManagerAllocator<Traits>>();
     cached_pages = std::make_unique<CachedPages>();
@@ -210,19 +210,19 @@ template <typename Traits>
 void DeviceMemoryManager<Traits>::Map(DAddr address, VAddr virtual_address, size_t size, Asid asid,
                                       bool track) {
     Core::Memory::Memory* process_memory = registered_processes[asid.id];
-    size_t start_page_d = address >> Memory::YUZU_PAGEBITS;
-    size_t num_pages = Common::AlignUp(size, Memory::YUZU_PAGESIZE) >> Memory::YUZU_PAGEBITS;
+    size_t start_page_d = address >> Memory::REKKA_PAGEBITS;
+    size_t num_pages = Common::AlignUp(size, Memory::REKKA_PAGESIZE) >> Memory::REKKA_PAGEBITS;
     std::scoped_lock lk(mapping_guard);
 
     tracked_entries.CommitRegion(start_page_d, start_page_d + num_pages);
     for (size_t i = 0; i < num_pages; i++) {
-        const VAddr new_vaddress = virtual_address + i * Memory::YUZU_PAGESIZE;
+        const VAddr new_vaddress = virtual_address + i * Memory::REKKA_PAGESIZE;
         auto* ptr = process_memory->GetPointerSilent(Common::ProcessAddress(new_vaddress));
         if (ptr == nullptr) [[unlikely]] {
             tracked_entries.GetUnchecked(start_page_d + i).compressed_physical_ptr = 0;
             continue;
         }
-        auto phys_addr = static_cast<u32>(GetRawPhysicalAddr(ptr) >> Memory::YUZU_PAGEBITS) + 1U;
+        auto phys_addr = static_cast<u32>(GetRawPhysicalAddr(ptr) >> Memory::REKKA_PAGEBITS) + 1U;
         tracked_entries.GetUnchecked(start_page_d + i).compressed_physical_ptr = phys_addr;
         InsertCPUBacking(start_page_d + i, new_vaddress, asid);
         // Defense in depth: the reverse table is sized to exactly cover the backing
@@ -256,8 +256,8 @@ void DeviceMemoryManager<Traits>::Map(DAddr address, VAddr virtual_address, size
 
 template <typename Traits>
 void DeviceMemoryManager<Traits>::Unmap(DAddr address, size_t size) {
-    size_t start_page_d = address >> Memory::YUZU_PAGEBITS;
-    size_t num_pages = Common::AlignUp(size, Memory::YUZU_PAGESIZE) >> Memory::YUZU_PAGEBITS;
+    size_t start_page_d = address >> Memory::REKKA_PAGEBITS;
+    size_t num_pages = Common::AlignUp(size, Memory::REKKA_PAGESIZE) >> Memory::REKKA_PAGEBITS;
     device_inter->InvalidateRegion(address, size);
     std::scoped_lock lk(mapping_guard);
 
@@ -297,15 +297,15 @@ template <typename Traits>
 void DeviceMemoryManager<Traits>::TrackContinuityImpl(DAddr address, VAddr virtual_address,
                                                       size_t size, Asid asid) {
     Core::Memory::Memory* process_memory = registered_processes[asid.id];
-    size_t start_page_d = address >> Memory::YUZU_PAGEBITS;
-    size_t num_pages = Common::AlignUp(size, Memory::YUZU_PAGESIZE) >> Memory::YUZU_PAGEBITS;
+    size_t start_page_d = address >> Memory::REKKA_PAGEBITS;
+    size_t num_pages = Common::AlignUp(size, Memory::REKKA_PAGESIZE) >> Memory::REKKA_PAGEBITS;
     uintptr_t last_ptr = 0;
     size_t page_count = 1;
 
     tracked_entries.CommitRegion(start_page_d, start_page_d + num_pages);
     for (size_t i = num_pages; i > 0; i--) {
         size_t index = i - 1;
-        const VAddr new_vaddress = virtual_address + index * Memory::YUZU_PAGESIZE;
+        const VAddr new_vaddress = virtual_address + index * Memory::REKKA_PAGESIZE;
         const uintptr_t new_ptr = reinterpret_cast<uintptr_t>(
             process_memory->GetPointerSilent(Common::ProcessAddress(new_vaddress)));
         if (new_ptr + page_size == last_ptr) {
@@ -354,23 +354,23 @@ void DeviceMemoryManager<Traits>::InnerGatherDeviceAddresses(Common::ScratchBuff
 template <typename Traits>
 template <typename T>
 T* DeviceMemoryManager<Traits>::GetPointer(DAddr address) {
-    const size_t index = address >> Memory::YUZU_PAGEBITS;
-    const size_t offset = address & Memory::YUZU_PAGEMASK;
+    const size_t index = address >> Memory::REKKA_PAGEBITS;
+    const size_t offset = address & Memory::REKKA_PAGEMASK;
     auto phys_addr = tracked_entries[index].compressed_physical_ptr;
     if (phys_addr == 0) [[unlikely]]
         return nullptr;
-    return GetPointerFromRaw<T>((PAddr(phys_addr - 1) << Memory::YUZU_PAGEBITS) + offset);
+    return GetPointerFromRaw<T>((PAddr(phys_addr - 1) << Memory::REKKA_PAGEBITS) + offset);
 }
 
 template <typename Traits>
 template <typename T>
 const T* DeviceMemoryManager<Traits>::GetPointer(DAddr address) const {
-    const size_t index = address >> Memory::YUZU_PAGEBITS;
-    const size_t offset = address & Memory::YUZU_PAGEMASK;
+    const size_t index = address >> Memory::REKKA_PAGEBITS;
+    const size_t offset = address & Memory::REKKA_PAGEMASK;
     auto phys_addr = tracked_entries[index].compressed_physical_ptr;
     if (phys_addr == 0)
         return nullptr;
-    return GetPointerFromRaw<T>((PAddr(phys_addr - 1) << Memory::YUZU_PAGEBITS) + offset);
+    return GetPointerFromRaw<T>((PAddr(phys_addr - 1) << Memory::REKKA_PAGEBITS) + offset);
 }
 
 template <typename Traits>
@@ -397,10 +397,10 @@ T DeviceMemoryManager<Traits>::Read(DAddr address) const {
 
 template <typename Traits>
 void DeviceMemoryManager<Traits>::WalkBlock(DAddr addr, std::size_t size, auto on_unmapped, auto on_memory, auto increment) {
-    constexpr std::size_t total_pages = device_as_size >> Memory::YUZU_PAGEBITS;
+    constexpr std::size_t total_pages = device_as_size >> Memory::REKKA_PAGEBITS;
     std::size_t remaining_size = size;
-    std::size_t page_index = addr >> Memory::YUZU_PAGEBITS;
-    std::size_t page_offset = addr & Memory::YUZU_PAGEMASK;
+    std::size_t page_index = addr >> Memory::REKKA_PAGEBITS;
+    std::size_t page_offset = addr & Memory::REKKA_PAGEMASK;
     while (remaining_size) {
         const auto phys_addr = tracked_entries[page_index].compressed_physical_ptr;
         std::size_t next_pages = 1;
@@ -411,14 +411,14 @@ void DeviceMemoryManager<Traits>::WalkBlock(DAddr addr, std::size_t size, auto o
             // The continuity tracker is only meaningful for mapped pages: Unmap does not reset
             // it and never-mapped padding pages keep stale values from older mappings. Measure
             // the unmapped run page by page so mapped pages after a hole are never zero-filled.
-            while ((next_pages << Memory::YUZU_PAGEBITS) - page_offset < remaining_size &&
+            while ((next_pages << Memory::REKKA_PAGEBITS) - page_offset < remaining_size &&
                    page_index + next_pages < total_pages &&
                    tracked_entries[page_index + next_pages].compressed_physical_ptr == 0) {
                 ++next_pages;
             }
         }
-        const std::size_t copy_amount = (std::min)((next_pages << Memory::YUZU_PAGEBITS) - page_offset, remaining_size);
-        const auto current_vaddr = u64((page_index << Memory::YUZU_PAGEBITS) + page_offset);
+        const std::size_t copy_amount = (std::min)((next_pages << Memory::REKKA_PAGEBITS) - page_offset, remaining_size);
+        const auto current_vaddr = u64((page_index << Memory::REKKA_PAGEBITS) + page_offset);
         SCOPE_EXIT{
             page_index += next_pages;
             page_offset = 0;
@@ -430,7 +430,7 @@ void DeviceMemoryManager<Traits>::WalkBlock(DAddr addr, std::size_t size, auto o
             on_unmapped(copy_amount, current_vaddr);
             continue;
         }
-        auto* mem_ptr = GetPointerFromRaw<u8>((PAddr(phys_addr - 1) << Memory::YUZU_PAGEBITS) + page_offset);
+        auto* mem_ptr = GetPointerFromRaw<u8>((PAddr(phys_addr - 1) << Memory::REKKA_PAGEBITS) + page_offset);
         on_memory(copy_amount, mem_ptr);
     }
 }
@@ -438,9 +438,9 @@ void DeviceMemoryManager<Traits>::WalkBlock(DAddr addr, std::size_t size, auto o
 template <typename Traits>
 void DeviceMemoryManager<Traits>::ReadBlock(DAddr address, void* dest_pointer, size_t size) {
     device_inter->FlushRegion(address, size);
-    const std::size_t page_offset = address & Memory::YUZU_PAGEMASK;
-    if (size <= Memory::YUZU_PAGESIZE - page_offset) {
-        const DAddr guest_page = address & ~static_cast<DAddr>(Memory::YUZU_PAGEMASK);
+    const std::size_t page_offset = address & Memory::REKKA_PAGEMASK;
+    if (size <= Memory::REKKA_PAGESIZE - page_offset) {
+        const DAddr guest_page = address & ~static_cast<DAddr>(Memory::REKKA_PAGEMASK);
         for (size_t i = 0; i < 4; ++i) {
             if (t_slot[i].guest_page == guest_page && t_slot[i].host_ptr != nullptr) {
                 std::memcpy(dest_pointer, t_slot[i].host_ptr + page_offset, size);
@@ -448,10 +448,10 @@ void DeviceMemoryManager<Traits>::ReadBlock(DAddr address, void* dest_pointer, s
             }
         }
 
-        const std::size_t page_index = address >> Memory::YUZU_PAGEBITS;
+        const std::size_t page_index = address >> Memory::REKKA_PAGEBITS;
         const auto phys_addr = tracked_entries[page_index].compressed_physical_ptr;
         if (phys_addr != 0) {
-            auto* const mem_ptr = GetPointerFromRaw<u8>((PAddr(phys_addr - 1) << Memory::YUZU_PAGEBITS));
+            auto* const mem_ptr = GetPointerFromRaw<u8>((PAddr(phys_addr - 1) << Memory::REKKA_PAGEBITS));
             t_slot[cache_cursor % t_slot.size()] = TranslationEntry{.guest_page = guest_page, .host_ptr = mem_ptr};
             cache_cursor = (cache_cursor + 1) & 3U;
             std::memcpy(dest_pointer, mem_ptr + page_offset, size);
@@ -498,9 +498,9 @@ void DeviceMemoryManager<Traits>::WriteBlock(DAddr address, const void* src_poin
 
 template <typename Traits>
 void DeviceMemoryManager<Traits>::ReadBlockUnsafe(DAddr address, void* dest_pointer, size_t size) {
-    const std::size_t page_offset = address & Memory::YUZU_PAGEMASK;
-    if (size <= Memory::YUZU_PAGESIZE - page_offset) {
-        const DAddr guest_page = address & ~static_cast<DAddr>(Memory::YUZU_PAGEMASK);
+    const std::size_t page_offset = address & Memory::REKKA_PAGEMASK;
+    if (size <= Memory::REKKA_PAGESIZE - page_offset) {
+        const DAddr guest_page = address & ~static_cast<DAddr>(Memory::REKKA_PAGEMASK);
         for (size_t i = 0; i < 4; ++i) {
             if (t_slot[i].guest_page == guest_page && t_slot[i].host_ptr != nullptr) {
                 std::memcpy(dest_pointer, t_slot[i].host_ptr + page_offset, size);
@@ -508,10 +508,10 @@ void DeviceMemoryManager<Traits>::ReadBlockUnsafe(DAddr address, void* dest_poin
             }
         }
 
-        const std::size_t page_index = address >> Memory::YUZU_PAGEBITS;
+        const std::size_t page_index = address >> Memory::REKKA_PAGEBITS;
         const auto phys_addr = tracked_entries[page_index].compressed_physical_ptr;
         if (phys_addr != 0) {
-            auto* const mem_ptr = GetPointerFromRaw<u8>((PAddr(phys_addr - 1) << Memory::YUZU_PAGEBITS));
+            auto* const mem_ptr = GetPointerFromRaw<u8>((PAddr(phys_addr - 1) << Memory::REKKA_PAGEBITS));
             t_slot[cache_cursor % t_slot.size()] = TranslationEntry{.guest_page = guest_page, .host_ptr = mem_ptr};
             cache_cursor = (cache_cursor + 1) & 3U;
             std::memcpy(dest_pointer, mem_ptr + page_offset, size);
@@ -604,8 +604,8 @@ void DeviceMemoryManager<Traits>::UpdatePagesCachedCountNoLock(DAddr addr, size_
     const auto MarkRegionCaching = &DeviceMemoryManager<Traits>::DeviceMethods::MarkRegionCaching;
 
     std::atomic_thread_fence(std::memory_order_acquire);
-    const size_t page_end = Common::DivCeil(addr + size, Memory::YUZU_PAGESIZE);
-    size_t page = addr >> Memory::YUZU_PAGEBITS;
+    const size_t page_end = Common::DivCeil(addr + size, Memory::REKKA_PAGESIZE);
+    size_t page = addr >> Memory::REKKA_PAGEBITS;
     auto [asid, base_vaddress] = ExtractCPUBacking(page);
     // Pages can outlive their process, and an unmapped page belongs to none
     const auto find_process = [this](Asid id) -> Memory::Memory* {
@@ -615,7 +615,7 @@ void DeviceMemoryManager<Traits>::UpdatePagesCachedCountNoLock(DAddr addr, size_
     const auto release_uncache = [&] {
         if (uncache_bytes > 0) {
             if (memory_device_inter != nullptr) {
-                MarkRegionCaching(memory_device_inter, uncache_begin << Memory::YUZU_PAGEBITS,
+                MarkRegionCaching(memory_device_inter, uncache_begin << Memory::REKKA_PAGEBITS,
                                   uncache_bytes, false);
             }
             uncache_bytes = 0;
@@ -624,7 +624,7 @@ void DeviceMemoryManager<Traits>::UpdatePagesCachedCountNoLock(DAddr addr, size_
     const auto release_cache = [&] {
         if (cache_bytes > 0) {
             if (memory_device_inter != nullptr) {
-                MarkRegionCaching(memory_device_inter, cache_begin << Memory::YUZU_PAGEBITS,
+                MarkRegionCaching(memory_device_inter, cache_begin << Memory::REKKA_PAGEBITS,
                                   cache_bytes, true);
             }
             cache_bytes = 0;
@@ -634,11 +634,11 @@ void DeviceMemoryManager<Traits>::UpdatePagesCachedCountNoLock(DAddr addr, size_
         release_uncache();
         release_cache();
     };
-    size_t old_vpage = (base_vaddress >> Memory::YUZU_PAGEBITS) - 1;
+    size_t old_vpage = (base_vaddress >> Memory::REKKA_PAGEBITS) - 1;
     for (; page != page_end; ++page) {
         CounterAtomicType& count = cached_pages->at(page >> subentries_shift).Count(page);
         auto [asid_2, vpage] = ExtractCPUBacking(page);
-        vpage >>= Memory::YUZU_PAGEBITS;
+        vpage >>= Memory::REKKA_PAGEBITS;
 
         if (vpage == 0) [[unlikely]] {
             release_pending();
@@ -665,7 +665,7 @@ void DeviceMemoryManager<Traits>::UpdatePagesCachedCountNoLock(DAddr addr, size_
             if (uncache_bytes == 0) {
                 uncache_begin = vpage;
             }
-            uncache_bytes += Memory::YUZU_PAGESIZE;
+            uncache_bytes += Memory::REKKA_PAGESIZE;
         } else {
             release_uncache();
         }
@@ -673,7 +673,7 @@ void DeviceMemoryManager<Traits>::UpdatePagesCachedCountNoLock(DAddr addr, size_
             if (cache_bytes == 0) {
                 cache_begin = vpage;
             }
-            cache_bytes += Memory::YUZU_PAGESIZE;
+            cache_bytes += Memory::REKKA_PAGESIZE;
         } else {
             release_cache();
         }

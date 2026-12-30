@@ -296,7 +296,7 @@ static void RemoveTitlebarFilter() {
 
 #endif
 
-#ifdef YUZU_CRASH_DUMPS
+#ifdef REKKA_CRASH_DUMPS
 #include "yuzu/breakpad.h"
 #endif
 
@@ -381,7 +381,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
       input_subsystem{std::make_shared<InputCommon::InputSubsystem>()}, user_data_migrator{this} {
     QtCommon::Init(this);
 
-    Common::FS::CreateEdenPaths();
+    Common::FS::CreateRekkaPaths();
     this->config = std::make_unique<QtConfig>();
 
     Common::Log::Filter filter;
@@ -393,15 +393,15 @@ MainWindow::MainWindow(bool has_broken_vulkan)
         // inside its user folder.
         using namespace Common::FS;
 
-        static constexpr std::array paths = {EdenPath::NANDDir, EdenPath::SDMCDir,
-                                             EdenPath::DumpDir, EdenPath::LoadDir,
-                                             EdenPath::SaveDir, EdenPath::TASDir,
-                                             EdenPath::ScreenshotsDir};
+        static constexpr std::array paths = {RekkaPath::NANDDir, RekkaPath::SDMCDir,
+                                             RekkaPath::DumpDir, RekkaPath::LoadDir,
+                                             RekkaPath::SaveDir, RekkaPath::TASDir,
+                                             RekkaPath::ScreenshotsDir};
 
-        for (const EdenPath path : paths) {
-            SetEdenPath(path, MoveToRoot(GetEdenPath(path),
+        for (const RekkaPath path : paths) {
+            SetRekkaPath(path, MoveToRoot(GetRekkaPath(path),
                                          user_data_migrator.selected_emu.get_user_dir(),
-                                         GetEdenPath(EdenPath::EdenDir)));
+                                         GetRekkaPath(RekkaPath::RekkaDir)));
         }
         // Not only when Rekka closes: after a crash, the next start would use the old folders.
         config->SaveAllValues();
@@ -569,7 +569,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
             LaunchFirmwareApplet(u64(Service::AM::AppletProgramId::QLaunch), std::nullopt);
         } else if (lp.launch_hlaunch) {
             std::filesystem::path const sd_dir =
-                Common::FS::GetEdenPathString(Common::FS::EdenPath::SDMCDir);
+                Common::FS::GetRekkaPathString(Common::FS::RekkaPath::SDMCDir);
             auto const hbl_path = (sd_dir / "atmosphere" / "hbl.nsp").string();
             BootGame(
                 QString::fromStdString(hbl_path),
@@ -796,7 +796,7 @@ void MainWindow::SoftwareKeyboardExit() {
 
 void MainWindow::WebBrowserOpenWebPage(const std::string& main_url,
                                        const std::string& additional_args, bool is_local) {
-#ifdef YUZU_USE_QT_WEB_ENGINE
+#ifdef REKKA_USE_QT_WEB_ENGINE
 
     // Raw input breaks with the web applet, Disable web applets if enabled
     if (Settings::values.disable_web_applet || Settings::values.enable_raw_input) {
@@ -937,7 +937,7 @@ void MainWindow::WebBrowserOpenWebPage(const std::string& main_url,
 }
 
 void MainWindow::WebBrowserRequestExit() {
-#ifdef YUZU_USE_QT_WEB_ENGINE
+#ifdef REKKA_USE_QT_WEB_ENGINE
     if (web_applet) {
         web_applet->SetExitReason(Service::AM::Frontend::WebExitReason::ExitRequested);
         web_applet->SetFinished(true);
@@ -1748,7 +1748,7 @@ void MainWindow::ConnectMenuEvents() {
     connect_menu(ui->action_Firmware_From_ZIP, &MainWindow::OnInstallFirmwareFromZIP);
     connect_menu(ui->action_Install_Keys, &MainWindow::OnInstallDecryptionKeys);
     connect_menu(ui->action_About, &MainWindow::OnAbout);
-    connect_menu(ui->action_Eden_Dependencies, &MainWindow::OnEdenDependencies);
+    connect_menu(ui->action_Rekka_Dependencies, &MainWindow::OnRekkaDependencies);
     connect_menu(ui->action_Data_Manager, &MainWindow::OnDataDialog);
 }
 
@@ -2473,7 +2473,7 @@ static std::optional<std::filesystem::path> GetGameSavePath(u64 program_id,
 
     ASSERT_MSG(has_user_save != has_device_save, "Game uses both user and device savedata?");
 
-    const auto save_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::SaveDir);
+    const auto save_dir = Common::FS::GetRekkaPath(Common::FS::RekkaPath::SaveDir);
     const auto vfs_save_dir = QtCommon::vfs->OpenDirectory(Common::FS::PathToUTF8String(save_dir),
                                                            FileSys::OpenMode::Read);
     u128 user{}; // Device save data belongs to none
@@ -2491,8 +2491,8 @@ static std::optional<std::filesystem::path> GetGameSavePath(u64 program_id,
 }
 
 static std::filesystem::path GetSaveBackupsPath(const std::filesystem::path& save_path) {
-    const auto save_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::SaveDir);
-    return Common::FS::GetEdenPath(Common::FS::EdenPath::EdenDir) / "save_backups" /
+    const auto save_dir = Common::FS::GetRekkaPath(Common::FS::RekkaPath::SaveDir);
+    return Common::FS::GetRekkaPath(Common::FS::RekkaPath::RekkaDir) / "save_backups" /
            save_path.lexically_relative(save_dir);
 }
 
@@ -2586,7 +2586,7 @@ void MainWindow::OnGameListOpenFolder(u64 program_id, GameListOpenTarget target,
     }
     case GameListOpenTarget::ModData: {
         open_target = tr("Mod Data");
-        path = Common::FS::GetEdenPath(Common::FS::EdenPath::LoadDir) /
+        path = Common::FS::GetRekkaPath(Common::FS::RekkaPath::LoadDir) /
                fmt::format("{:016X}", program_id);
         break;
     }
@@ -2707,7 +2707,7 @@ void MainWindow::OnGameListRemoveInstalledEntry(u64 program_id,
         QtCommon::Game::RemoveAddOnContent(program_id, type);
         break;
     }
-    Common::FS::RemoveDirRecursively(Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) /
+    Common::FS::RemoveDirRecursively(Common::FS::GetRekkaPath(Common::FS::RekkaPath::CacheDir) /
                                      "game_list");
     game_list->PopulateAsync(UISettings::values.game_dirs);
 }
@@ -2822,8 +2822,8 @@ void MainWindow::OnGameListDumpRomFS(u64 program_id, const std::string& game_pat
     const auto base_romfs = base_nca->GetRomFS();
     const auto dump_dir =
         target == DumpRomFSTarget::Normal
-            ? Common::FS::GetEdenPath(Common::FS::EdenPath::DumpDir)
-            : Common::FS::GetEdenPath(Common::FS::EdenPath::SDMCDir) / "atmosphere" / "contents";
+            ? Common::FS::GetRekkaPath(Common::FS::RekkaPath::DumpDir)
+            : Common::FS::GetRekkaPath(Common::FS::RekkaPath::SDMCDir) / "atmosphere" / "contents";
     const auto romfs_dir = fmt::format("{:016X}/romfs", title_id);
 
     const auto path = Common::FS::PathToUTF8String(dump_dir / romfs_dir);
@@ -3035,13 +3035,13 @@ void MainWindow::OnGameListOpenDirectory(const QString& directory) {
     std::filesystem::path fs_path;
     if (directory == QStringLiteral("SDMC")) {
         fs_path =
-            Common::FS::GetEdenPath(Common::FS::EdenPath::SDMCDir) / "Nintendo/Contents/registered";
+            Common::FS::GetRekkaPath(Common::FS::RekkaPath::SDMCDir) / "Nintendo/Contents/registered";
     } else if (directory == QStringLiteral("UserNAND")) {
         fs_path =
-            Common::FS::GetEdenPath(Common::FS::EdenPath::NANDDir) / "user/Contents/registered";
+            Common::FS::GetRekkaPath(Common::FS::RekkaPath::NANDDir) / "user/Contents/registered";
     } else if (directory == QStringLiteral("SysNAND")) {
         fs_path =
-            Common::FS::GetEdenPath(Common::FS::EdenPath::NANDDir) / "system/Contents/registered";
+            Common::FS::GetRekkaPath(Common::FS::RekkaPath::NANDDir) / "system/Contents/registered";
     } else {
         fs_path = directory.toStdString();
     }
@@ -3124,15 +3124,15 @@ void MainWindow::OnLinkToRyujinx(const u64& program_id) {
 
     const std::string hex_program = fmt::format("{:016X}", program_id);
 
-    const fs::path eden_dir = FrontendCommon::DataManager::GetDataDir(
+    const fs::path rekka_dir = FrontendCommon::DataManager::GetDataDir(
                                   FrontendCommon::DataManager::DataDir::Saves, user_id) /
                               hex_program;
 
     // CheckUnlink basically just checks to see if one or both are linked, and prompts the user to
     // unlink if this is the case.
     // If it returns false, neither dir is linked so it's fine to continue
-    if (!QtCommon::FS::CheckUnlink(eden_dir, ryu_dir)) {
-        RyujinxDialog dialog(eden_dir, ryu_dir, this);
+    if (!QtCommon::FS::CheckUnlink(rekka_dir, ryu_dir)) {
+        RyujinxDialog dialog(rekka_dir, ryu_dir, this);
         if (dialog.exec() == QDialog::Accepted) {
             UISettings::values.ryujinx_link_paths.insert(
                 program_id,
@@ -3317,7 +3317,7 @@ void MainWindow::OnMenuInstallToNAND() {
                                 : tr("%n file(s) failed to install\n", "", failed_files.size()));
 
     QMessageBox::information(this, tr("Install Results"), install_results);
-    Common::FS::RemoveDirRecursively(Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) /
+    Common::FS::RemoveDirRecursively(Common::FS::GetRekkaPath(Common::FS::RekkaPath::CacheDir) /
                                      "game_list");
     game_list->PopulateAsync(UISettings::values.game_dirs);
     ui->action_Install_File_NAND->setEnabled(true);
@@ -3595,8 +3595,8 @@ void MainWindow::OnMenuReportCompatibility() {
     //         return;
     //     }
 
-    //     if (!Settings::values.eden_token.GetValue().empty() &&
-    //         !Settings::values.eden_username.GetValue().empty()) {
+    //     if (!Settings::values.rekka_token.GetValue().empty() &&
+    //         !Settings::values.rekka_username.GetValue().empty()) {
     //     } else {
     //         QMessageBox::critical(
     //             this, tr("Missing yuzu Account"),
@@ -3881,11 +3881,11 @@ void MainWindow::OnConfigure() {
             LOG_WARNING(Frontend, "Failed to remove configuration file");
         }
         if (!Common::FS::RemoveDirContentsRecursively(
-                Common::FS::GetEdenPath(Common::FS::EdenPath::ConfigDir) / "custom")) {
+                Common::FS::GetRekkaPath(Common::FS::RekkaPath::ConfigDir) / "custom")) {
             LOG_WARNING(Frontend, "Failed to remove custom configuration files");
         }
         if (!Common::FS::RemoveDirRecursively(
-                Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list")) {
+                Common::FS::GetRekkaPath(Common::FS::RekkaPath::CacheDir) / "game_list")) {
             LOG_WARNING(Frontend, "Failed to remove game metadata cache files");
         }
 
@@ -4317,7 +4317,7 @@ void MainWindow::OnAbout() {
     aboutDialog.exec();
 }
 
-void MainWindow::OnEdenDependencies() {
+void MainWindow::OnRekkaDependencies() {
     DepsDialog depsDialog(this);
     depsDialog.exec();
 }
@@ -4473,7 +4473,7 @@ void MainWindow::OnCaptureScreenshot() {
 
     const u64 title_id = QtCommon::system->GetApplicationProcessProgramID();
     const auto screenshot_path =
-        QString::fromStdString(Common::FS::GetEdenPathString(Common::FS::EdenPath::ScreenshotsDir));
+        QString::fromStdString(Common::FS::GetRekkaPathString(Common::FS::RekkaPath::ScreenshotsDir));
     const auto date =
         QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd_hh-mm-ss-zzz"));
     QString filename = QStringLiteral("%1/%2_%3.png")
@@ -4548,11 +4548,11 @@ void MainWindow::UpdateWindowTitle(std::string_view title_name, std::string_view
                                    std::string_view gpu_vendor) {
     static const std::string build_id = std::string{Common::g_build_id};
     // Fork: show only the app name; the build version stays in the log and About dialog.
-    static const std::string yuzu_title = std::string{Common::g_build_name};
+    static const std::string rekka_title = std::string{Common::g_build_name};
 
     const auto override_title =
         fmt::format(fmt::runtime(std::string(Common::g_title_bar_format_idle)), build_id);
-    const auto window_title = override_title.empty() ? yuzu_title : override_title;
+    const auto window_title = override_title.empty() ? rekka_title : override_title;
 
     if (title_name.empty()) {
         setWindowTitle(QString::fromStdString(window_title));
@@ -4935,7 +4935,7 @@ void MainWindow::ShowRekkaMoreMenu(const QPoint& global_pos) {
     menu.addAction(ui->action_Install_File_NAND);
     menu.addMenu(ui->menu_recent_files);
     menu.addSeparator();
-    menu.addMenu(ui->menuOpen_Eden_Folders);
+    menu.addMenu(ui->menuOpen_Rekka_Folders);
     menu.addAction(tr("Refresh Game List"), this, [this] { game_list->RefreshGameDirectory(); });
     menu.addAction(ui->action_Data_Manager);
     menu.addAction(ui->action_Install_Keys);
@@ -4949,7 +4949,7 @@ void MainWindow::ShowRekkaMoreMenu(const QPoint& global_pos) {
     menu.addSeparator();
     menu.addAction(releases_action);
     menu.addAction(ui->action_About);
-    menu.addAction(ui->action_Eden_Dependencies);
+    menu.addAction(ui->action_Rekka_Dependencies);
     menu.addSeparator();
     menu.addAction(ui->action_Exit);
     menu.exec(global_pos);

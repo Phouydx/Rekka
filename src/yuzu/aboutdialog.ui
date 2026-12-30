@@ -82,7 +82,7 @@
         <number>12</number>
        </property>
        <item>
-        <widget class="QLabel" name="labelYuzu">
+        <widget class="QLabel" name="labelRekka">
          <property name="sizePolicy">
           <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
            <horstretch>0</horstretch>

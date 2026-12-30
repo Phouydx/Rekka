@@ -597,8 +597,8 @@ TEST_CASE("DeviceMemoryManager: UpdatePagesCachedBatch basic") {
 
     // small ranges should be accepted and not crash
     std::vector<std::pair<DAddr, size_t>> ranges;
-    ranges.emplace_back(0, Core::Memory::YUZU_PAGESIZE);
-    ranges.emplace_back(Core::Memory::YUZU_PAGESIZE, Core::Memory::YUZU_PAGESIZE);
+    ranges.emplace_back(0, Core::Memory::REKKA_PAGESIZE);
+    ranges.emplace_back(Core::Memory::REKKA_PAGESIZE, Core::Memory::REKKA_PAGESIZE);
     manager.UpdatePagesCachedBatch(ranges, 1);
     manager.UpdatePagesCachedBatch(ranges, -1);
     manager.UnregisterProcess(asid);
@@ -608,7 +608,7 @@ TEST_CASE("DeviceMemoryManager: UpdatePagesCachedBatch basic") {
 TEST_CASE("DeviceMemoryManager: Counting pages without a process") {
     Core::DeviceMemory device_memory;
     Tegra::MaxwellDeviceMemoryManager manager(device_memory);
-    manager.UpdatePagesCachedCount(0, Core::Memory::YUZU_PAGESIZE * 4, 1);
-    manager.UpdatePagesCachedCount(0, Core::Memory::YUZU_PAGESIZE * 4, -1);
+    manager.UpdatePagesCachedCount(0, Core::Memory::REKKA_PAGESIZE * 4, 1);
+    manager.UpdatePagesCachedCount(0, Core::Memory::REKKA_PAGESIZE * 4, -1);
     SUCCEED("Unmapped pages are skipped");
 }

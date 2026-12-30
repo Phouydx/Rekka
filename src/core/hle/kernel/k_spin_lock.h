@@ -14,8 +14,8 @@ class KSpinLock {
 public:
     explicit KSpinLock() = default;
 
-    YUZU_NON_COPYABLE(KSpinLock);
-    YUZU_NON_MOVEABLE(KSpinLock);
+    REKKA_NON_COPYABLE(KSpinLock);
+    REKKA_NON_MOVEABLE(KSpinLock);
 
     void Lock();
     void Unlock();

@@ -197,7 +197,7 @@ static QString PrettyProductName() {
 }
 
 static void RemoveCachedContents() {
-    const auto cache_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir);
+    const auto cache_dir = Common::FS::GetRekkaPath(Common::FS::RekkaPath::CacheDir);
     const auto offline_fonts = cache_dir / "fonts";
     const auto offline_manual = cache_dir / "offline_web_applet_manual";
     const auto offline_legal_information = cache_dir / "offline_web_applet_legal_information";
@@ -217,7 +217,7 @@ void Init(QWidget* root) {
     provider = std::make_unique<FileSys::ManualContentProvider>();
 
     // initialization stuff
-    Common::FS::CreateEdenPaths();
+    Common::FS::CreateRekkaPaths();
 
     system->Initialize();
 
@@ -233,14 +233,14 @@ void Init(QWidget* root) {
     const auto description = std::string(Common::g_scm_desc);
     const auto build_id = std::string(Common::g_build_id);
 
-    const auto yuzu_build = fmt::format("Rekka Development Build | {}-{}", branch_name, description);
+    const auto rekka_build = fmt::format("Rekka Development Build | {}-{}", branch_name, description);
     const auto override_build =
         fmt::format(fmt::runtime(std::string(Common::g_title_bar_format_idle)), build_id);
-    const auto yuzu_build_version = override_build.empty() ? yuzu_build : override_build;
+    const auto rekka_build_version = override_build.empty() ? rekka_build : override_build;
     const auto processor_count = std::thread::hardware_concurrency();
 
     // info logging
-    LOG_INFO(Frontend, "Rekka Version: {}", yuzu_build_version);
+    LOG_INFO(Frontend, "Rekka Version: {}", rekka_build_version);
     LogRuntimes();
 #ifdef ARCHITECTURE_x86_64
     const auto& caps = Common::g_cpu_caps;
@@ -279,7 +279,7 @@ void Init(QWidget* root) {
     RemoveCachedContents();
 }
 
-std::filesystem::path GetEdenCommand() {
+std::filesystem::path GetRekkaCommand() {
     std::filesystem::path command;
 
     // TODO: flatpak?

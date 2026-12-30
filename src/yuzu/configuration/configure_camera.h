@@ -50,7 +50,7 @@ private:
 
     bool is_virtual_camera;
     int pending_snapshots;
-#if YUZU_USE_QT_MULTIMEDIA
+#if REKKA_USE_QT_MULTIMEDIA
     std::unique_ptr<QCamera> camera;
     std::unique_ptr<QImageCapture> camera_capture;
     std::unique_ptr<QMediaCaptureSession> capture_session;

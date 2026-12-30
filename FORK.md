@@ -160,7 +160,7 @@ Rekka moved from Eden v0.2.1 to Eden's development version of October 8, 2026. W
 - *System > CPU Optimization* (*Auto* / *AMD Zen 4/5* / *Compatible*) overrides selection on next
   launch.
 - `src/common/pgo.h` periodically flushes LLVM profile counters in instrumented builds
-  (`EDEN_PGO_INSTRUMENTED`) and compiles to no-ops in regular builds.
+  (`REKKA_PGO_INSTRUMENTED`) and compiles to no-ops in regular builds.
 
 ## Building
 

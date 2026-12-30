@@ -223,7 +223,7 @@ std::string Preset::Serialize() const {
 }
 
 EffectLibrary& EffectLibrary::Instance() {
-    static EffectLibrary library{Common::FS::GetEdenPath(Common::FS::EdenPath::EdenDir) /
+    static EffectLibrary library{Common::FS::GetRekkaPath(Common::FS::RekkaPath::RekkaDir) /
                                  "effects"};
     return library;
 }

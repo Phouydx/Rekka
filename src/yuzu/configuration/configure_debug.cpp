@@ -24,7 +24,7 @@ ConfigureDebug::ConfigureDebug(const Core::System& system_, QWidget* parent)
 
     connect(ui->open_log_button, &QPushButton::clicked, []() {
         const auto path =
-            QString::fromStdString(Common::FS::GetEdenPathString(Common::FS::EdenPath::LogDir));
+            QString::fromStdString(Common::FS::GetRekkaPathString(Common::FS::RekkaPath::LogDir));
         QDesktopServices::openUrl(QUrl::fromLocalFile(path));
     });
 
@@ -57,7 +57,7 @@ void ConfigureDebug::SetConfiguration() {
     ui->serial_board_edit->setText(
         QString::number(Settings::values.serial_unit.GetValue())
     );
-#ifdef YUZU_USE_QT_WEB_ENGINE
+#ifdef REKKA_USE_QT_WEB_ENGINE
     ui->disable_web_applet->setChecked(Settings::values.disable_web_applet.GetValue());
 #else
     ui->disable_web_applet->setChecked(true);
@@ -102,7 +102,7 @@ void ConfigureDebug::SetConfiguration() {
         static_cast<int>(Settings::values.gpu_log_level.GetValue()));
     ui->gpu_log_shader_dumps->setEnabled(runtime_lock);
     ui->gpu_log_shader_dumps->setChecked(Settings::values.gpu_log_shader_dumps.GetValue());
-#ifdef YUZU_USE_QT_WEB_ENGINE
+#ifdef REKKA_USE_QT_WEB_ENGINE
     ui->disable_web_applet->setChecked(Settings::values.disable_web_applet.GetValue());
 #else
     ui->disable_web_applet->setChecked(true);

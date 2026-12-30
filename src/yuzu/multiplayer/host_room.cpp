@@ -62,7 +62,7 @@ HostRoomWindow::HostRoomWindow(QWidget* parent, QStandardItemModel* list,
     if (host_nick.isEmpty() ||
         host_nick.compare(QStringLiteral("Eden"), Qt::CaseInsensitive) == 0 ||
         host_nick.compare(QStringLiteral("yuzu"), Qt::CaseInsensitive) == 0) {
-        const QString web_user = QString::fromStdString(Settings::values.eden_username.GetValue());
+        const QString web_user = QString::fromStdString(Settings::values.rekka_username.GetValue());
         if (!web_user.isEmpty() &&
             web_user.compare(QStringLiteral("Eden"), Qt::CaseInsensitive) != 0) {
             ui->username->setText(web_user);
@@ -174,7 +174,7 @@ void HostRoomWindow::Host() {
             const bool created =
                 room->Create(ui->room_name->text().toStdString(),
                              ui->room_description->toPlainText().toStdString(), "", port, password,
-                             ui->max_player->value(), Settings::values.eden_username.GetValue(),
+                             ui->max_player->value(), Settings::values.rekka_username.GetValue(),
                              game, CreateVerifyBackend(is_public), ban_list);
             if (!created) {
                 NetworkMessage::ErrorManager::ShowError(
@@ -213,8 +213,8 @@ void HostRoomWindow::Host() {
 #ifdef ENABLE_WEB_SERVICE
         if (is_public) {
             WebService::Client client(Settings::values.web_api_url.GetValue(),
-                                      Settings::values.eden_username.GetValue(),
-                                      Settings::values.eden_token.GetValue());
+                                      Settings::values.rekka_username.GetValue(),
+                                      Settings::values.rekka_token.GetValue());
             if (auto room = Network::GetRoom().lock()) {
                 token = client.GetExternalJWT(room->GetVerifyUID()).returned_data;
             }

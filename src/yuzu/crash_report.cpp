@@ -92,7 +92,7 @@ void InstallCrashReport() {
     if (write_dump == nullptr) {
         return;
     }
-    dump_dir = Common::FS::GetEdenPath(Common::FS::EdenPath::CrashDumpsDir).wstring();
+    dump_dir = Common::FS::GetRekkaPath(Common::FS::RekkaPath::CrashDumpsDir).wstring();
     RemoveOldReports();
     SetUnhandledExceptionFilter(OnCrash);
     // Uncaught C++ exceptions and failed checks abort, which would not call the filter

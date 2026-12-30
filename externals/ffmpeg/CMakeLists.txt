@@ -9,7 +9,7 @@ set(FFmpeg_HWACCEL_FLAGS)
 set(FFmpeg_HWACCEL_INCLUDE_DIRS)
 set(FFmpeg_HWACCEL_LDFLAGS)
 
-if (NOT YUZU_USE_BUNDLED_FFMPEG)
+if (NOT REKKA_USE_BUNDLED_FFMPEG)
     set(FFmpeg_CROSS_COMPILE_FLAGS "")
     if (ANDROID)
         # TODO: Maybe use CMAKE_SYSROOT? and probably provide a toolchain file for android
@@ -178,7 +178,7 @@ elseif (MANAGARM)
     )
 endif()
 
-if (YUZU_USE_BUNDLED_FFMPEG)
+if (REKKA_USE_BUNDLED_FFMPEG)
     AddJsonPackage(ffmpeg-ci)
 
     set(FFmpeg_INCLUDE_DIR

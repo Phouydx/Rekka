@@ -14,7 +14,7 @@
 
 #include "common/httplib.h"
 
-#ifdef YUZU_BUNDLED_OPENSSL
+#ifdef REKKA_BUNDLED_OPENSSL
 #include <openssl/cert.h>
 #endif
 
@@ -81,7 +81,7 @@ std::vector<Asset> Release::GetPlatformAssets() const {
 #ifdef ARCHITECTURE_x86_64
     find_asset("Standard", {"chromeos.apk"});
 #elif defined(ARCHITECTURE_arm64)
-#ifdef YUZU_LEGACY
+#ifdef REKKA_LEGACY
     find_asset("Standard", {"legacy.apk"});
 #elif defined(GENSHIN_SPOOF)
     find_asset("Standard", {"optimized.apk"});
@@ -213,7 +213,7 @@ std::optional<std::string> MakeRequest(const std::string& url, const std::string
         client->set_read_timeout(timeout_seconds);
         client->set_write_timeout(timeout_seconds);
 
-#ifdef YUZU_BUNDLED_OPENSSL
+#ifdef REKKA_BUNDLED_OPENSSL
         client->load_ca_cert_store(kCert, sizeof(kCert));
 #endif
 

@@ -26,7 +26,7 @@ namespace Service::News {
 namespace {
 
 std::filesystem::path GetCachePath() {
-    return Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "news" / "rekka_releases.json";
+    return Common::FS::GetRekkaPath(Common::FS::RekkaPath::CacheDir) / "news" / "rekka_releases.json";
 }
 
 u32 HashToNewsId(std::string_view key) {

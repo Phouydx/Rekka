@@ -91,16 +91,16 @@ public:
         : folder{std::filesystem::temp_directory_path() /
                  ("rekka-stop-test-" +
                   std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()))} {
-        using Common::FS::EdenPath;
+        using Common::FS::RekkaPath;
         for (const auto path :
-             {EdenPath::AmiiboDir, EdenPath::CacheDir, EdenPath::ConfigDir, EdenPath::CrashDumpsDir,
-              EdenPath::DumpDir, EdenPath::KeysDir, EdenPath::LoadDir, EdenPath::LogDir,
-              EdenPath::NANDDir, EdenPath::PlayTimeDir, EdenPath::SaveDir, EdenPath::ScreenshotsDir,
-              EdenPath::SDMCDir, EdenPath::ShaderDir, EdenPath::TASDir, EdenPath::IconsDir}) {
-            previous.emplace_back(path, Common::FS::GetEdenPath(path));
+             {RekkaPath::AmiiboDir, RekkaPath::CacheDir, RekkaPath::ConfigDir, RekkaPath::CrashDumpsDir,
+              RekkaPath::DumpDir, RekkaPath::KeysDir, RekkaPath::LoadDir, RekkaPath::LogDir,
+              RekkaPath::NANDDir, RekkaPath::PlayTimeDir, RekkaPath::SaveDir, RekkaPath::ScreenshotsDir,
+              RekkaPath::SDMCDir, RekkaPath::ShaderDir, RekkaPath::TASDir, RekkaPath::IconsDir}) {
+            previous.emplace_back(path, Common::FS::GetRekkaPath(path));
             const auto target = folder / std::to_string(static_cast<int>(path));
             std::filesystem::create_directories(target);
-            Common::FS::SetEdenPath(path, target);
+            Common::FS::SetRekkaPath(path, target);
         }
         program = folder / "endless.nro";
         const auto bytes = MakeEndlessProgram();
@@ -123,7 +123,7 @@ public:
         Settings::values.renderer_backend.SetValue(backend);
         Settings::values.sink_id.SetValue(sink);
         for (const auto& [path, target] : previous) {
-            Common::FS::SetEdenPath(path, target);
+            Common::FS::SetRekkaPath(path, target);
         }
         std::error_code ignored;
         std::filesystem::remove_all(folder, ignored);
@@ -159,7 +159,7 @@ public:
 private:
     std::filesystem::path folder;
     std::filesystem::path program;
-    std::vector<std::pair<Common::FS::EdenPath, std::filesystem::path>> previous;
+    std::vector<std::pair<Common::FS::RekkaPath, std::filesystem::path>> previous;
     Settings::RendererBackend backend{};
     Settings::AudioEngine sink{};
     TestWindow window;

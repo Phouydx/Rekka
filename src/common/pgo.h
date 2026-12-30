@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// PGO training support (v10). Compiled in only when EDEN_PGO_INSTRUMENTED is defined
+// PGO training support (v10). Compiled in only when REKKA_PGO_INSTRUMENTED is defined
 // (the instrumented "gen" build); in every other build these are empty inline no-ops.
 //
 // Why: the LLVM profile runtime normally writes counters only at a clean process exit.
@@ -9,7 +9,7 @@
 
 #pragma once
 
-#ifdef EDEN_PGO_INSTRUMENTED
+#ifdef REKKA_PGO_INSTRUMENTED
 #include <chrono>
 #include <mutex>
 #include <thread>

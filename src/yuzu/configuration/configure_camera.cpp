@@ -6,7 +6,7 @@
 
 #include <memory>
 #include <QtCore>
-#if YUZU_USE_QT_MULTIMEDIA
+#if REKKA_USE_QT_MULTIMEDIA
 #include <QCamera>
 #include <QImageCapture>
 #include <QMediaCaptureSession>
@@ -41,7 +41,7 @@ ConfigureCamera::ConfigureCamera(QWidget* parent, InputCommon::InputSubsystem* i
 ConfigureCamera::~ConfigureCamera() = default;
 
 void ConfigureCamera::PreviewCamera() {
-#if YUZU_USE_QT_MULTIMEDIA
+#if REKKA_USE_QT_MULTIMEDIA
     const auto index = ui->ir_sensor_combo_box->currentIndex();
     bool camera_found = false;
     const QList<QCameraDevice> cameras = QMediaDevices::videoInputs();
@@ -133,7 +133,7 @@ void ConfigureCamera::LoadConfiguration() {
     ui->ir_sensor_combo_box->clear();
     input_devices.push_back("auto");
     ui->ir_sensor_combo_box->addItem(tr("Auto"));
-#if YUZU_USE_QT_MULTIMEDIA
+#if REKKA_USE_QT_MULTIMEDIA
     const auto cameras = QMediaDevices::videoInputs();
     for (const QCameraDevice& cameraDevice : cameras) {
         input_devices.push_back(cameraDevice.id().toStdString());

@@ -569,7 +569,7 @@ QString ChipHtml(const QString& title, const QString& value) {
 
 QString SettingsFile() {
     const QDir dir(
-        QString::fromStdString(Common::FS::GetEdenPathString(Common::FS::EdenPath::ConfigDir)));
+        QString::fromStdString(Common::FS::GetRekkaPathString(Common::FS::RekkaPath::ConfigDir)));
     return dir.filePath(QStringLiteral("rl_monitor.ini"));
 }
 
@@ -1334,7 +1334,7 @@ QProgressBar::chunk { background: #7C95B0; border-radius: 2px; }
 
     void StartCsv() {
         const QDir dir(
-            QString::fromStdString(Common::FS::GetEdenPathString(Common::FS::EdenPath::LogDir)));
+            QString::fromStdString(Common::FS::GetRekkaPathString(Common::FS::RekkaPath::LogDir)));
         csv.setFileName(dir.filePath(QStringLiteral("Rekka-%1.csv")
                                          .arg(QDateTime::currentDateTime().toString(
                                              QStringLiteral("yyyyMMdd-HHmmss-zzz")))));

@@ -7,13 +7,13 @@
 #include "ryujinx_dialog.h"
 #include "ui_ryujinx_dialog.h"
 
-RyujinxDialog::RyujinxDialog(std::filesystem::path eden_path, std::filesystem::path ryu_path,
+RyujinxDialog::RyujinxDialog(std::filesystem::path rekka_path, std::filesystem::path ryu_path,
                              QWidget* parent)
-    : QDialog(parent), ui(new Ui::RyujinxDialog), m_eden(eden_path.make_preferred()),
+    : QDialog(parent), ui(new Ui::RyujinxDialog), m_rekka(rekka_path.make_preferred()),
       m_ryu(ryu_path.make_preferred()) {
     ui->setupUi(this);
 
-    connect(ui->eden, &QPushButton::clicked, this, &RyujinxDialog::fromEden);
+    connect(ui->eden, &QPushButton::clicked, this, &RyujinxDialog::fromRekka);
     connect(ui->ryujinx, &QPushButton::clicked, this, &RyujinxDialog::fromRyujinx);
     connect(ui->cancel, &QPushButton::clicked, this, &RyujinxDialog::reject);
 }
@@ -22,7 +22,7 @@ RyujinxDialog::~RyujinxDialog() {
     delete ui;
 }
 
-void RyujinxDialog::fromEden() {
+void RyujinxDialog::fromRekka() {
     accept();
 
     // Workaround: Ryujinx deletes and re-creates its directory structure???
@@ -31,7 +31,7 @@ void RyujinxDialog::fromEden() {
     try {
         fs::remove_all(m_ryu);
         fs::create_directories(m_ryu);
-        fs::copy(m_eden, m_ryu, fs::copy_options::recursive);
+        fs::copy(m_rekka, m_ryu, fs::copy_options::recursive);
     } catch (std::exception& e) {
         QtCommon::Frontend::Critical(
             tr("Failed to link save data"),
@@ -39,10 +39,10 @@ void RyujinxDialog::fromEden() {
     }
 
     // ?ploo
-    QtCommon::FS::LinkRyujinx(m_ryu, m_eden);
+    QtCommon::FS::LinkRyujinx(m_ryu, m_rekka);
 }
 
 void RyujinxDialog::fromRyujinx() {
     accept();
-    QtCommon::FS::LinkRyujinx(m_ryu, m_eden);
+    QtCommon::FS::LinkRyujinx(m_ryu, m_rekka);
 }

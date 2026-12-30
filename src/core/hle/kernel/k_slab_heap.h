@@ -20,8 +20,8 @@ class KernelCore;
 namespace impl {
 
 class KSlabHeapImpl {
-    YUZU_NON_COPYABLE(KSlabHeapImpl);
-    YUZU_NON_MOVEABLE(KSlabHeapImpl);
+    REKKA_NON_COPYABLE(KSlabHeapImpl);
+    REKKA_NON_MOVEABLE(KSlabHeapImpl);
 
 public:
     struct Node {
@@ -74,8 +74,8 @@ private:
 
 template <bool SupportDynamicExpansion>
 class KSlabHeapBase : protected impl::KSlabHeapImpl {
-    YUZU_NON_COPYABLE(KSlabHeapBase);
-    YUZU_NON_MOVEABLE(KSlabHeapBase);
+    REKKA_NON_COPYABLE(KSlabHeapBase);
+    REKKA_NON_MOVEABLE(KSlabHeapBase);
 
 private:
     size_t m_obj_size{};

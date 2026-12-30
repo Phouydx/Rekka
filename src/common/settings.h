@@ -1001,9 +1001,9 @@ struct Values {
     // WebService
     Setting<std::string> web_api_url{linkage, "api.ynet-fun.xyz", "web_api_url",
                                      Category::WebService};
-    Setting<std::string> eden_username{linkage, "Rekka", "eden_username",
+    Setting<std::string> rekka_username{linkage, "Rekka", "eden_username",
                                        Category::WebService};
-    Setting<std::string> eden_token{linkage, "",
+    Setting<std::string> rekka_token{linkage, "",
                                     "eden_token", Category::WebService};
 
     // Add-Ons

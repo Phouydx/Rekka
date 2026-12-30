@@ -17,8 +17,8 @@ namespace Kernel {
 namespace {
 
 class KScopedLightLockPair {
-    YUZU_NON_COPYABLE(KScopedLightLockPair);
-    YUZU_NON_MOVEABLE(KScopedLightLockPair);
+    REKKA_NON_COPYABLE(KScopedLightLockPair);
+    REKKA_NON_MOVEABLE(KScopedLightLockPair);
 
 private:
     KLightLock* m_lower;
