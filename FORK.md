@@ -19,6 +19,13 @@ automatic profile to enable the tuned reserve, flow, pacing, shader-compile, and
 Driver Low Latency / Boost remain custom opt-ins. Open the performance monitor from the in-game
 top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV logging.
 
+## Changes in 1.2.1
+
+- Graphics commands are no longer misread while *Sync memory operations* is on. That could show wrong
+  graphics or close the program.
+- Memory that is still in use can no longer become read-only, which closed the program.
+- An impossibly large image from a broken command is left out instead of closing the program.
+
 ## Changes in 1.2.0
 
 ### Updated core
