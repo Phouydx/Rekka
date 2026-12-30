@@ -29,11 +29,11 @@ plugins {
  */
 val autoVersion = (((System.currentTimeMillis() / 1000) - 1451606400) / 10).toInt()
 
-val edenDir = project(":Eden").projectDir
+val rekkaDir = project(":Rekka").projectDir
 
 @Suppress("UnstableApiUsage")
 android {
-    namespace = "org.yuzu.yuzu_emu"
+    namespace = "io.github.phouydx.rekka"
 
     compileSdkVersion = "android-36"
     ndkVersion = "28.2.13676358"
@@ -64,7 +64,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.eden.eden_emulator"
+        applicationId = "io.github.phouydx.rekka"
         minSdk = 24
         targetSdk = 36
         versionName = getGitVersion()
@@ -182,7 +182,7 @@ android {
     }
 
     // appNameBase is used for the primary identifier
-    // this should be "Eden <flavorName>"
+    // this should be "Rekka <flavorName>"
     flavorDimensions.add("version")
     productFlavors {
         create("mainline") {
@@ -190,8 +190,8 @@ android {
             isDefault = true
             minSdk = 33
 
-            manifestPlaceholders += mapOf("appNameBase" to "Eden")
-            resValue("string", "app_name_suffixed", "Eden")
+            manifestPlaceholders += mapOf("appNameBase" to "Rekka")
+            resValue("string", "app_name_suffixed", "Rekka")
 
             ndk {
                 abiFilters += listOf("arm64-v8a")
@@ -201,8 +201,8 @@ android {
         create("genshinSpoof") {
             dimension = "version"
             minSdk = 35
-            manifestPlaceholders += mapOf("appNameBase" to "Eden Optimized")
-            resValue("string", "app_name_suffixed", "Eden Optimized")
+            manifestPlaceholders += mapOf("appNameBase" to "Rekka Optimized")
+            resValue("string", "app_name_suffixed", "Rekka Optimized")
             applicationId = "com.miHoYo.Yuanshen"
 
             externalNativeBuild {
@@ -219,9 +219,9 @@ android {
         create("legacy") {
             dimension = "version"
             minSdk = 29
-            manifestPlaceholders += mapOf("appNameBase" to "Eden Legacy")
-            resValue("string", "app_name_suffixed", "Eden Legacy")
-            applicationId = "dev.legacy.eden_emulator"
+            manifestPlaceholders += mapOf("appNameBase" to "Rekka Legacy")
+            resValue("string", "app_name_suffixed", "Rekka Legacy")
+            applicationId = "io.github.phouydx.rekka.legacy"
 
             externalNativeBuild {
                 cmake {
@@ -242,8 +242,8 @@ android {
 
         create("chromeOS") {
             dimension = "version"
-            manifestPlaceholders += mapOf("appNameBase" to "Eden ChromeOS")
-            resValue("string", "app_name_suffixed", "Eden ChromeOS")
+            manifestPlaceholders += mapOf("appNameBase" to "Rekka ChromeOS")
+            resValue("string", "app_name_suffixed", "Rekka ChromeOS")
 
             ndk {
                 abiFilters += listOf("x86_64")
@@ -260,23 +260,23 @@ android {
     externalNativeBuild {
         cmake {
             version = "3.31.6"
-            path = file("${edenDir}/CMakeLists.txt")
+            path = file("${rekkaDir}/CMakeLists.txt")
         }
     }
 
     productFlavors.all {
-        val currentName = manifestPlaceholders["appNameBase"] as? String ?: "Eden"
+        val currentName = manifestPlaceholders["appNameBase"] as? String ?: "Rekka"
         val suffix = if (isNightly) " Nightly" else ""
 
         // apply nightly suffix I/A
         resValue("string", "app_name_suffixed", "$currentName$suffix")
-        resValue("string", "app_name", "Eden$suffix")
+        resValue("string", "app_name", "Rekka$suffix")
     }
 
     sourceSets {
         named("main") {
-            java.srcDir("${edenDir}/externals/generated/sdl/java")
-            kotlin.srcDir("${edenDir}/externals/generated/sdl/java")
+            java.srcDir("${rekkaDir}/externals/generated/sdl/java")
+            kotlin.srcDir("${rekkaDir}/externals/generated/sdl/java")
         }
     }
 }
@@ -284,10 +284,10 @@ android {
 idea {
     module {
         // Inclusion to exclude build/ dir from non-Android
-        excludeDirs.add(file("${edenDir}/build"))
+        excludeDirs.add(file("${rekkaDir}/build"))
 
         // also exclude CPM cache from automatic indexing
-        excludeDirs.add(file("${edenDir}/.cache"))
+        excludeDirs.add(file("${rekkaDir}/.cache"))
     }
 }
 
@@ -390,7 +390,7 @@ fun getGitVersion(): String {
 }
 
 afterEvaluate {
-    val artifactsDir = layout.projectDirectory.dir("${edenDir}/artifacts")
+    val artifactsDir = layout.projectDirectory.dir("${rekkaDir}/artifacts")
     val outputsDir = layout.buildDirectory.dir("outputs").get()
 
     android.applicationVariants.forEach { variant ->

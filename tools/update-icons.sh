@@ -18,16 +18,16 @@ REKKA_BG_COLOR="dist/icon_variations/${VARIATION}_bgcolor"
 
 # Desktop / Windows / Qt icons
 
-REKKA_DESKTOP_SVG="dist/dev.eden_emu.eden.svg"
+REKKA_DESKTOP_SVG="dist/dev.rekka_emu.rekka.svg"
 
 cp "$REKKA_BASE_SVG" "$REKKA_DESKTOP_SVG"
 
-magick -density 256x256 -background transparent "$REKKA_BASE_SVG" -define icon:auto-resize -colors 256 dist/eden.ico || exit
-magick -density 256x256 -background transparent "$REKKA_BASE_SVG" -resize 256x256 dist/eden.bmp || exit
+magick -density 256x256 -background transparent "$REKKA_BASE_SVG" -define icon:auto-resize -colors 256 dist/rekka.ico || exit
+magick -density 256x256 -background transparent "$REKKA_BASE_SVG" -resize 256x256 dist/rekka.bmp || exit
 
-magick -size 256x256 -background transparent "$REKKA_BASE_SVG" -resize 256x256 dist/qt_themes/default/icons/256x256/eden.png || exit
+magick -size 256x256 -background transparent "$REKKA_BASE_SVG" -resize 256x256 dist/qt_themes/default/icons/256x256/rekka.png || exit
 
-optipng -o7 dist/qt_themes/default/icons/256x256/eden.png
+optipng -o7 dist/qt_themes/default/icons/256x256/rekka.png
 
 # Android adaptive icon (API 26+)
 
@@ -39,12 +39,12 @@ REKKA_ANDROID_BG_COLOR=$(cat $REKKA_BG_COLOR)
 echo "<?xml version='1.0' encoding='utf-8'?><resources><color name='ic_launcher_background'>${REKKA_ANDROID_BG_COLOR}</color></resources>" > "$REKKA_ANDROID_RES/values/colors.xml"
 
 magick -size 1080x1080 -background transparent "$REKKA_BASE_SVG" -gravity center -resize 660x660 -extent 1080x1080 "$REKKA_ANDROID_FG" || exit
-magick -background transparent "$REKKA_BASE_SVG" -gravity center -resize 512x512 "$REKKA_ANDROID_RES/drawable/ic_yuzu.png" || exit
-magick -size 512x512 -background transparent "$REKKA_BASE_SVG" -gravity center -resize 338x338 -extent 512x512 "$REKKA_ANDROID_RES/drawable/ic_yuzu_splash.png" || exit
+magick -background transparent "$REKKA_BASE_SVG" -gravity center -resize 512x512 "$REKKA_ANDROID_RES/drawable/ic_rekka.png" || exit
+magick -size 512x512 -background transparent "$REKKA_BASE_SVG" -gravity center -resize 338x338 -extent 512x512 "$REKKA_ANDROID_RES/drawable/ic_rekka_splash.png" || exit
 
 optipng -o7 "$REKKA_ANDROID_FG"
-optipng -o7 "$REKKA_ANDROID_RES/drawable/ic_yuzu.png"
-optipng -o7 "$REKKA_ANDROID_RES/drawable/ic_yuzu_splash.png"
+optipng -o7 "$REKKA_ANDROID_RES/drawable/ic_rekka.png"
+optipng -o7 "$REKKA_ANDROID_RES/drawable/ic_rekka_splash.png"
 
 # Android legacy launcher icon (API <= 24)
 
@@ -62,10 +62,10 @@ optipng -o7 "$REKKA_ANDROID_RES"/mipmap-*/ic_launcher.png
 # macOS
 # TODO: Update Assets.car too
 
-TMP_PNG="dist/eden-tmp.png"
+TMP_PNG="dist/rekka-tmp.png"
 
 magick -size 1024x1024 -background none "$REKKA_BASE_SVG" "$TMP_PNG" || exit
 
-png2icns dist/eden.icns "$TMP_PNG" || echo 'non fatal'
+png2icns dist/rekka.icns "$TMP_PNG" || echo 'non fatal'
 
 rm "$TMP_PNG"

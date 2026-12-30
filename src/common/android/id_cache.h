@@ -106,14 +106,14 @@ jfieldID GetPlayerInputButtonColorRightField();
 jfieldID GetPlayerInputProfileNameField();
 jfieldID GetPlayerInputUseSystemVibratorField();
 
-jclass GetYuzuInputDeviceInterface();
-jmethodID GetYuzuDeviceGetName();
-jmethodID GetYuzuDeviceGetGUID();
-jmethodID GetYuzuDeviceGetPort();
-jmethodID GetYuzuDeviceGetSupportsVibration();
-jmethodID GetYuzuDeviceVibrate();
-jmethodID GetYuzuDeviceGetAxes();
-jmethodID GetYuzuDeviceHasKeys();
+jclass GetRekkaInputDeviceInterface();
+jmethodID GetRekkaDeviceGetName();
+jmethodID GetRekkaDeviceGetGUID();
+jmethodID GetRekkaDeviceGetPort();
+jmethodID GetRekkaDeviceGetSupportsVibration();
+jmethodID GetRekkaDeviceVibrate();
+jmethodID GetRekkaDeviceGetAxes();
+jmethodID GetRekkaDeviceHasKeys();
 jmethodID GetAddNetPlayMessage();
 jmethodID ClearChat();
 
