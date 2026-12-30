@@ -58,6 +58,8 @@ Rekka does **not** include games, encryption keys, or firmware.
 - **In-Game Top Bar:** Compact windowed-mode toolbar providing one-click Pause/Resume, Restart,
   Stop, Graphics Suite, Cheats, Game Properties, Settings, Monitor, Screenshot, Fullscreen,
   Online, and full menu access (auto-hides in fullscreen and in the Library).
+- **Moving Background:** A slow red light moves behind the library, the settings, and the loading
+  screen. It stops while a game runs or Rekka is not in front, and can be switched off.
 - **Theme Support:** Defaults to a custom dark theme on Windows while retaining all upstream themes
   under *Settings > General > UI*.
 
