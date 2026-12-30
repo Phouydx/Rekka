@@ -548,7 +548,7 @@ void InstallFirmwareZip() {
     if (!qCacheDir.isEmpty()) {
         QtCommon::Content::InstallFirmware(qCacheDir, true);
         std::error_code ec;
-        std::filesystem::remove_all(std::filesystem::temp_directory_path() / "eden" / "firmware",
+        std::filesystem::remove_all(std::filesystem::temp_directory_path() / "rekka" / "firmware",
                                     ec);
 
         if (ec) {

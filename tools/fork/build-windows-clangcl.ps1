@@ -28,7 +28,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $src = (Get-Location).Path
-if (-not (Test-Path "$src\src\yuzu")) { throw 'Run this from the repository root.' }
+if (-not (Test-Path "$src\src\rekka")) { throw 'Run this from the repository root.' }
 $clang = "$LLVM\bin\clang-cl.exe"
 if (-not (Test-Path $clang)) { throw "clang-cl not found at $clang (pass -LLVM)." }
 if ($ProfData -and $Instrument) { throw 'Use either -ProfData or -Instrument, not both.' }
@@ -93,7 +93,7 @@ cmake -S $src -B $BuildDir -G Ninja `
 if ($LASTEXITCODE) { throw "cmake configure failed ($LASTEXITCODE)" }
 ninja -j $Jobs -C $BuildDir
 if ($LASTEXITCODE) { throw "build failed ($LASTEXITCODE)" }
-"Built: $BuildDir\bin\eden.exe"
+"Built: $BuildDir\bin\rekka.exe"
 if ($Instrument) {
     "Play normally, then quit Rekka. Merge the recorded profile with:"
     "  & `"$LLVM\bin\llvm-profdata.exe`" merge -o rekka.profdata `"$ProfileDir\*.profraw`""

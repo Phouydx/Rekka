@@ -248,7 +248,7 @@ else()
 
     find_program(BASH_PROGRAM bash REQUIRED)
 
-    # `configure` parameters builds only exactly what yuzu needs from FFmpeg
+    # `configure` parameters builds only exactly what rekka needs from FFmpeg
     # `--disable-vdpau` is needed to avoid linking issues
     set(FFmpeg_CC ${CMAKE_C_COMPILER_LAUNCHER}  ${CMAKE_C_COMPILER})
     set(FFmpeg_CXX ${CMAKE_CXX_COMPILER_LAUNCHER}  ${CMAKE_CXX_COMPILER})

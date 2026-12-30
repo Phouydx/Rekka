@@ -20,7 +20,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $src = (Get-Location).Path
-if (-not (Test-Path "$src\src\yuzu")) { throw 'Run this from the repository root.' }
+if (-not (Test-Path "$src\src\rekka")) { throw 'Run this from the repository root.' }
 
 $launch = "$src\bin-launcher\Rekka.exe"
 foreach ($f in @($launch, $ProfData, "$src\LICENSE.txt")) {

@@ -3,7 +3,7 @@
 # Builds Rekka.exe, the single-file CPU-dispatching launcher, with both emulator cores
 # embedded inside it as compressed resources.
 #
-#   .\tools\fork\build-launcher.ps1 -Zen4Bin build-clangcl\bin\eden.exe -V3Bin build-clangcl-v3\bin\eden.exe [-LLVM C:\path\to\LLVM] [-OutDir C:\path]
+#   .\tools\fork\build-launcher.ps1 -Zen4Bin build-clangcl\bin\rekka.exe -V3Bin build-clangcl-v3\bin\rekka.exe [-LLVM C:\path\to\LLVM] [-OutDir C:\path]
 #
 # The launcher itself is intentionally built WITHOUT any -march flags: it must run on every
 # x64 CPU, because picking the right core binary is its job. The cores are compressed with

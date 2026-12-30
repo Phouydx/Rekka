@@ -6,12 +6,12 @@
 
 #pragma once
 
-// yuzu data directories
+// Rekka data directories
 
 #define EDEN_DIR "eden"
 #define PORTABLE_DIR "user"
 
-// Sub-directories contained within a yuzu data directory
+// Sub-directories contained within a Rekka data directory
 #define AMIIBO_DIR "amiibo"
 #define CACHE_DIR "cache"
 #define CONFIG_DIR "config"
