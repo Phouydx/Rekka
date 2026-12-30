@@ -58,17 +58,17 @@ std::optional<CameraRows> MakeCameraRows(const Matrix& matrix) {
         const size_t row = i == 2 ? 3 : i;
         std::copy_n(matrix.begin() + row * 4, 3, m.begin() + i * 3);
     }
-    const auto minor = [&m](size_t a, size_t b, size_t c, size_t d) {
+    const auto cofactor = [&m](size_t a, size_t b, size_t c, size_t d) {
         return m[a] * m[d] - m[b] * m[c];
     };
     const double determinant =
-        m[0] * minor(4, 5, 7, 8) - m[1] * minor(3, 5, 6, 8) + m[2] * minor(3, 4, 6, 7);
+        m[0] * cofactor(4, 5, 7, 8) - m[1] * cofactor(3, 5, 6, 8) + m[2] * cofactor(3, 4, 6, 7);
     if (!std::isfinite(determinant) || std::abs(determinant) < 1e-12) {
         return std::nullopt;
     }
-    result.inverse = {minor(4, 5, 7, 8),  -minor(1, 2, 7, 8), minor(1, 2, 4, 5),
-                      -minor(3, 5, 6, 8), minor(0, 2, 6, 8),  -minor(0, 2, 3, 5),
-                      minor(3, 4, 6, 7),  -minor(0, 1, 6, 7), minor(0, 1, 3, 4)};
+    result.inverse = {cofactor(4, 5, 7, 8),  -cofactor(1, 2, 7, 8), cofactor(1, 2, 4, 5),
+                      -cofactor(3, 5, 6, 8), cofactor(0, 2, 6, 8),  -cofactor(0, 2, 3, 5),
+                      cofactor(3, 4, 6, 7),  -cofactor(0, 1, 6, 7), cofactor(0, 1, 3, 4)};
     for (double& value : result.inverse) {
         value /= determinant;
     }

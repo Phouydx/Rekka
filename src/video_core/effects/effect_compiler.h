@@ -10,13 +10,13 @@
 #include <utility>
 #include <vector>
 
-#include <effect_module.hpp>
+#include <rl_reshadefx/effect_module.hpp>
 
 #include "common/common_types.h"
 
 namespace VideoCore::Effects {
 
-namespace fx = reshadefx::effect;
+namespace fx = rl_reshadefx::effect;
 
 using Definitions = std::vector<std::pair<std::string, std::string>>;
 

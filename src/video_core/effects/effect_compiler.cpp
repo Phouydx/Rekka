@@ -4,9 +4,9 @@
 #include <algorithm>
 #include <cstring>
 
-#include <effect_codegen.hpp>
-#include <effect_parser.hpp>
-#include <effect_preprocessor.hpp>
+#include <rl_reshadefx/effect_codegen.hpp>
+#include <rl_reshadefx/effect_parser.hpp>
+#include <rl_reshadefx/effect_preprocessor.hpp>
 
 #include "video_core/effects/effect_compiler.h"
 
@@ -63,7 +63,7 @@ bool CheckResources(CompiledEffect& effect) {
 
 void Compile(CompiledEffect& effect, const std::filesystem::path& path,
              const CompileOptions& options, bool generate_code) {
-    reshadefx::preprocessor pp;
+    rl_reshadefx::preprocessor pp;
     pp.add_macro_definition("__RESHADE__", RESHADE_VERSION);
     pp.add_macro_definition("__RESHADE_PERMUTATION__", "0");
     pp.add_macro_definition("__RESHADE_PERFORMANCE_MODE__", "0");
@@ -108,12 +108,12 @@ void Compile(CompiledEffect& effect, const std::filesystem::path& path,
     }
     std::ranges::sort(effect.used_definitions);
 
-    reshadefx::parser parser;
+    rl_reshadefx::parser parser;
     // The effects follow the Direct3D convention with Y pointing up, so flip it for Vulkan.
     parser.set_codegen_spirv(true, false, false, false, true);
     const bool parsed = parser.parse(pp.output());
     effect.messages += parser.errors();
-    const std::unique_ptr<reshadefx::codegen> codegen{parser.output_release()};
+    const std::unique_ptr<rl_reshadefx::codegen> codegen{parser.output_release()};
     effect.module = codegen->module();
     if (!parsed || !CheckResources(effect)) {
         return;

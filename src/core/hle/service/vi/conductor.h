@@ -9,7 +9,7 @@
 #include <atomic>
 #include <chrono>
 #include <memory>
-#include <ankerl/unordered_dense.h>
+#include "common/container/unordered_map.h"
 
 #include "common/common_types.h"
 #include "common/polyfill_thread.h"
@@ -47,11 +47,12 @@ private:
     void ProcessEarlyFrames();
     void VsyncThread(std::stop_token token);
     s64 GetNextTicks(std::chrono::nanoseconds ns_late) const;
+    s64 GetFramePeriodNs() const;
 
 private:
     Core::System& m_system;
     Container& m_container;
-    ankerl::unordered_dense::map<u64, VsyncManager> m_vsync_managers;
+    ::Common::unordered_map<u64, VsyncManager> m_vsync_managers;
     std::shared_ptr<Core::Timing::EventType> m_event;
     Common::Event m_signal;
     std::atomic_bool m_vsync_pending{};

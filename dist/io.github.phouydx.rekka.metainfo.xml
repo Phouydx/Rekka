@@ -41,6 +41,7 @@ SPDX-License-Identifier: CC0-1.0
     <control>pointing</control>
     <control>keyboard</control>
     <control>gamepad</control>
+    <internet>offline-only</internet>
   </supports>
   <requires>
     <memory>8192</memory>

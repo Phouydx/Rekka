@@ -38,12 +38,15 @@ struct MotionScene;
 struct Frame {
     u32 width;
     u32 height;
+    u32 index;
     vk::Image image;
     vk::ImageView image_view;
+    vk::ImageView storage_view;
     vk::Framebuffer framebuffer;
     vk::CommandBuffer cmdbuf;
     vk::Semaphore render_ready;
     vk::Fence present_done;
+    bool storage_capable{};
     s64 queued_at_ns{}; ///< When the game queued the newest frame in this image.
     u64 latency_frame_id{};
     std::chrono::steady_clock::time_point finished_at{};
@@ -80,7 +83,9 @@ public:
 
     /// Recreates the present frame to match the provided parameters
     void RecreateFrame(Frame* frame, u32 width, u32 height, VkFormat image_view_format,
-                       VkRenderPass rd);
+                       VkRenderPass rd, bool storage);
+
+    [[nodiscard]] bool NeedsStorage(const Frame* frame, bool required) const;
 
     /// Returns true when RL-Motion wants to know the depth, the camera and the interface of the game
     /// picture in a frame. It has no use for them in screenshots, which are drawn to frames of their
@@ -93,6 +98,12 @@ public:
 
     /// Waits for the present thread to finish presenting all queued frames.
     void WaitPresent();
+
+    /// How many additional frames can be queued without stalling the render thread
+    [[nodiscard]] size_t MaxExtraFrames() const;
+
+    [[nodiscard]] std::size_t SwapchainImageCount() const { return swapchain_image_count; }
+    [[nodiscard]] VkFormat SwapchainImageFormat() const { return swapchain_image_format; }
 
     /// Returns how many frames RL-Motion has drawn so far.
     u64 MotionFramesDrawn() const {
@@ -127,6 +138,8 @@ private:
     /// Returns the refresh rate of the display that shows the game, in Hz.
     double GetRefreshRate();
 
+    void DiscardFrame(Frame* frame);
+
     void SetImageCount();
 
 private:
@@ -158,9 +171,12 @@ private:
     std::mutex queue_mutex;
     std::mutex free_mutex;
     bool blit_supported;
+    bool storage_supported;
     bool use_present_thread;
+    std::atomic<std::size_t> image_count{};
+    std::atomic<std::size_t> swapchain_image_count{};
+    std::atomic<VkFormat> swapchain_image_format{};
     std::atomic<u64> pending_latency_frame_id{0};
-    std::size_t image_count{};
     FrameCounter frame_counter; ///< Only used by the thread that presents
 
     // RL-Motion. Only used by the present thread.

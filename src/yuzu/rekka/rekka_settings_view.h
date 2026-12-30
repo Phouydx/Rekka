@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 #include <QWidget>
-#include "yuzu/vk_device_info.h"
+#include "qt_common/util/vk.h"
 
 namespace Core {
 class System;
