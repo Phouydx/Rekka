@@ -7,4 +7,8 @@ SPDX-License-Identifier: GPL-2.0-or-later
     <qresource prefix="/img">
         <file alias="rekka.ico">../../dist/rekka.ico</file>
     </qresource>
+    <!-- Left uncompressed so the loop can stream straight from the resource -->
+    <qresource prefix="/sounds">
+        <file alias="redline-menu.wav" compression-algorithm="none">../../dist/sounds/redline-menu.wav</file>
+    </qresource>
 </RCC>

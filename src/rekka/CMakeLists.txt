@@ -234,6 +234,8 @@ add_executable(rekka
 
     shell/flow_field.h
     shell/flow_background.h shell/flow_background.cpp
+    shell/music_loop.h
+    shell/menu_music.h shell/menu_music.cpp
     shell/opening_screen.h shell/opening_screen.cpp
     shell/rekka_widgets.h shell/rekka_widgets.cpp
     shell/rekka_settings_view.h shell/rekka_settings_view.cpp

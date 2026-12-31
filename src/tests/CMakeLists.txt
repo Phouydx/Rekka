@@ -11,6 +11,7 @@ add_executable(tests
     common/fibers.cpp
     common/flow_field.cpp
     common/host_memory.cpp
+    common/music_loop.cpp
     common/param_package.cpp
     common/range_map.cpp
     common/ring_buffer.cpp

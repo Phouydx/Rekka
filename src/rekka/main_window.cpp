@@ -55,6 +55,7 @@
 #include "set_play_time_dialog.h"
 #include "util/util.h"
 #include "rekka/game/game_list.h"
+#include "rekka/shell/menu_music.h"
 #include "rekka/shell/opening_screen.h"
 #include "rekka/shell/rekka_shell.h"
 
@@ -444,6 +445,7 @@ MainWindow::MainWindow(const std::function<bool()>& is_vulkan_broken)
     play_time_manager = std::make_unique<PlayTime::PlayTimeManager>();
 
     InitializeWidgets();
+    menu_music = new RekkaUI::MenuTune(this);
     InitializeDebugWidgets();
     InitializeRecentFileMenuActions();
     InitializeHotkeys();
@@ -2092,10 +2094,12 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     const bool was_running = QtCommon::emu_thread != nullptr;
     if (!was_running) {
         ShowLoadingScreen();
+        menu_music->SetGameActive(true);
     }
     if (!LoadROM(filename, params)) {
         if (!was_running) {
             ShowLibrary();
+            menu_music->SetGameActive(false);
         }
         return;
     }
@@ -2421,6 +2425,7 @@ void MainWindow::OnEmulationStopped() {
 
     // Enable game list
     game_list->setEnabled(true);
+    menu_music->SetGameActive(false);
 
     Settings::RestoreGlobalState(QtCommon::system->IsPoweredOn());
     QtCommon::system->HIDCore().ReloadInputDevices();

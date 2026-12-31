@@ -69,6 +69,7 @@ enum class DumpRomFSTarget;
 class GameListPlaceholder;
 
 namespace RekkaUI {
+class MenuTune;
 class RekkaShell;
 enum class HeroStatusItem;
 }
@@ -535,6 +536,7 @@ private:
     GameListPlaceholder* game_list_placeholder = nullptr;
 
     RekkaUI::RekkaShell* rekka_shell = nullptr;
+    RekkaUI::MenuTune* menu_music = nullptr;
     bool rekka_shell_active = false;
     QToolBar* rekka_game_bar = nullptr;
     QPushButton* rekka_bar_pause = nullptr;

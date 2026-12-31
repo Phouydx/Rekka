@@ -70,6 +70,13 @@
           </property>
          </widget>
         </item>
+        <item>
+         <widget class="QCheckBox" name="menu_music">
+          <property name="text">
+           <string>Menu Music</string>
+          </property>
+         </widget>
+        </item>
        </layout>
       </item>
      </layout>
