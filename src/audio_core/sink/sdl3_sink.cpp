@@ -20,8 +20,11 @@ namespace AudioCore::Sink {
 
 namespace {
 
+/// Every call that gives true needs its own SDL_QuitSubSystem(SDL_INIT_AUDIO). Others, like the menu
+/// music, use SDL audio too, and it ends when the last one quits.
 [[nodiscard]] bool InitializeAudio() {
-    if (!SDL_WasInit(SDL_INIT_AUDIO)) {
+    const bool first = !SDL_WasInit(SDL_INIT_AUDIO);
+    if (first) {
         // See https://github.com/PCSX2/pcsx2/pull/12312
         // "SDL and cubeb backends previously resulted in different names for the output which
         // caused them be identified as different applications by the OS."
@@ -33,12 +36,17 @@ namespace {
         if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
             LOG_WARNING(Audio_Sink, "OpenSL ES audio initialization failed: {}; retrying default drivers", SDL_GetError());
             SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);
+        } else {
+            LOG_INFO(Audio_Sink, "SDL audio driver: {}", SDL_GetCurrentAudioDriver());
+            return true;
         }
 #endif
-        if (!SDL_WasInit(SDL_INIT_AUDIO) && !SDL_InitSubSystem(SDL_INIT_AUDIO)) {
-            LOG_CRITICAL(Audio_Sink, "SDL_InitSubSystem audio failed: {}", SDL_GetError());
-            return false;
-        }
+    }
+    if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+        LOG_CRITICAL(Audio_Sink, "SDL_InitSubSystem audio failed: {}", SDL_GetError());
+        return false;
+    }
+    if (first) {
         LOG_INFO(Audio_Sink, "SDL audio driver: {}", SDL_GetCurrentAudioDriver());
     }
     return true;
@@ -229,7 +237,8 @@ private:
 };
 
 SDLSink::SDLSink(std::string_view target_device_name) {
-    if (InitializeAudio()) {
+    audio_on = InitializeAudio();
+    if (audio_on) {
         if (target_device_name != auto_device_name && !target_device_name.empty()) {
             output_device = target_device_name;
         } else {
@@ -239,7 +248,12 @@ SDLSink::SDLSink(std::string_view target_device_name) {
     }
 }
 
-SDLSink::~SDLSink() = default;
+SDLSink::~SDLSink() {
+    CloseStreams();
+    if (audio_on) {
+        SDL_QuitSubSystem(SDL_INIT_AUDIO);
+    }
+}
 
 SinkStream* SDLSink::AcquireSinkStream(Core::System& system, u32 system_channels_,
                                        const std::string&, StreamType type) {
@@ -284,6 +298,9 @@ void SDLSink::SetSystemVolume(f32 volume) {
 std::vector<std::string> ListSDLSinkDevices(bool capture) {
     if (!InitializeAudio())
         return {}; //no devices
+    SCOPE_EXIT {
+        SDL_QuitSubSystem(SDL_INIT_AUDIO);
+    };
 
     std::vector<std::string> device_list;
     int device_count = 0;

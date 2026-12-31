@@ -17,6 +17,22 @@ namespace RekkaUI {
 
 namespace {
 constexpr int kPollIntervalMs = 200;
+
+/// The output device that is chosen in the audio settings, or the default one of the system.
+SDL_AudioDeviceID FindDevice(const std::string& name) {
+    SDL_AudioDeviceID found = SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;
+    int count = 0;
+    SDL_AudioDeviceID* const devices = SDL_GetAudioPlaybackDevices(&count);
+    for (int i = 0; devices != nullptr && i < count; ++i) {
+        const char* const current = SDL_GetAudioDeviceName(devices[i]);
+        if (current != nullptr && name == current) {
+            found = devices[i];
+            break;
+        }
+    }
+    SDL_free(devices);
+    return found;
+}
 } // namespace
 
 MenuTune::MenuTune(QObject* parent) : QObject(parent) {
@@ -47,6 +63,11 @@ void MenuTune::Tick() {
                       QGuiApplication::applicationState() == Qt::ApplicationActive;
     target = want ? (std::min)(static_cast<float>(Settings::values.volume.GetValue()) / 100.0f, 1.0f)
                   : 0.0f;
+    if (!in_game && device_name != Settings::values.audio_output_device_id.GetValue()) {
+        // Another device was chosen: go there.
+        Stop();
+        open_failed = false;
+    }
     if (target > 0.0f) {
         if (dev == nullptr && !open_failed) {
             open_failed = !Start();
@@ -67,6 +88,7 @@ void MenuTune::Tick() {
 }
 
 bool MenuTune::Start() {
+    device_name = Settings::values.audio_output_device_id.GetValue();
     if (player == nullptr) {
         const QResource res(QStringLiteral(":/sounds/redline-menu.wav"));
         const auto pcm = LocatePcm({res.data(), static_cast<std::size_t>(res.size())});
@@ -81,7 +103,7 @@ bool MenuTune::Start() {
         return false;
     }
     const SDL_AudioSpec spec{.format = SDL_AUDIO_S16, .channels = 2, .freq = kSampleRate};
-    dev = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &WriteAudio, this);
+    dev = SDL_OpenAudioDeviceStream(FindDevice(device_name), &spec, &WriteAudio, this);
     if (dev == nullptr) {
         LOG_WARNING(Frontend, "Menu music: no audio device ({})", SDL_GetError());
         SDL_QuitSubSystem(SDL_INIT_AUDIO);

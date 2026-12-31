@@ -75,6 +75,8 @@ public:
     void SetSystemVolume(f32 volume) override;
 
 private:
+    /// Whether this sink holds SDL audio, and has to let go of it
+    bool audio_on = false;
     /// Name of the output device used by streams
     std::string output_device;
     /// Name of the input device used by streams

@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <memory>
+#include <string>
 
 #include <QObject>
 #include <QTimer>
@@ -35,6 +36,7 @@ private:
     QTimer poll;
     std::unique_ptr<LoopPlayer> player;
     SDL_AudioStream* dev = nullptr;
+    std::string device_name; ///< output device in the settings when `dev` was opened
     std::atomic<float> target = 0.0f; ///< wanted gain, 0-1
     std::atomic<bool> quiet = true;
     bool in_game = false;
