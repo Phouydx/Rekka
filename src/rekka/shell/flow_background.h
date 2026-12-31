@@ -3,15 +3,17 @@
 
 #pragma once
 
-#include <functional>
 #include <vector>
 
 #include <QColor>
 #include <QElapsedTimer>
+#include <QFutureWatcher>
 #include <QImage>
 #include <QObject>
-#include <QPixmap>
+#include <QThreadPool>
 #include <QTimer>
+
+#include "rekka/shell/flow_field.h"
 
 class QPainter;
 class QWidget;
@@ -19,8 +21,9 @@ class QWidget;
 namespace RekkaUI {
 
 /// Paints the moving red background behind several widgets of one window. Widgets with the same
-/// corner show their part of one picture. It only runs while one of them can be seen, the program
-/// is in front and nothing has paused it.
+/// corner show their part of one picture. It is drawn for the exact pixels of the screen, by a
+/// thread of its own, and gives way where the pointer moves through it. It only runs while one of
+/// the widgets can be seen, the program is in front and nothing has paused it.
 class FlowBackground : public QObject {
     Q_OBJECT
 
@@ -31,6 +34,12 @@ public:
         Band,   ///< only visible in the middle, the upper and lower edge are the base color
     };
 
+    struct Stop {
+        double at; ///< 0-1
+        QColor color;
+        bool operator==(const Stop&) const = default;
+    };
+
     struct Look {
         QColor base;           ///< what the background fades to
         double strength = 1.0; ///< 0-1
@@ -38,25 +47,26 @@ public:
         /// The picture covers the area up to the lower right corner of this widget, where its glow
         /// is. Without one it covers all of the area.
         const QWidget* corner = nullptr;
+        /// Painted over the light from left to right, one after the other.
+        std::vector<std::vector<Stop>> washes{};
+        bool operator==(const Look&) const = default;
     };
 
     /// `area` is the widget the picture is stretched over.
     explicit FlowBackground(QWidget* area);
+    ~FlowBackground() override;
 
     /// Paints `surface` instead of its own background. With the background switched off in the
     /// settings the surface looks as it did before.
     void Attach(QWidget* surface, const Look& look);
 
     /// Only keeps `surface` moving. It paints itself with Paint().
-    void AttachSelfPainted(QWidget* surface);
+    void AttachSelfPainted(QWidget* surface, const Look& look);
 
-    /// `shade_over` can paint more large, soft shapes over the light, in the coordinates of
-    /// `surface`. It paints on a small picture, so nothing sharp.
-    void Paint(QPainter& painter, const QWidget* surface, const Look& look,
-               const std::function<void(QPainter&)>& shade_over = {}) const;
+    /// Changes the look of an attached widget.
+    void SetLook(QWidget* surface, const Look& look);
 
-    /// Hides the steps in dark gradients. Comes after everything else that is painted.
-    void PaintGrain(QPainter& painter, const QWidget* surface) const;
+    void Paint(QPainter& painter, const QWidget* surface);
 
     void SetPaused(bool paused);
 
@@ -69,15 +79,44 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    /// All that is needed to draw one widget, so that another thread can do it.
+    struct Job {
+        Flow::View view;
+        std::vector<Flow::Ember> embers{};
+        QPointF origin{};    ///< of the widget in the window
+        double unit = 1.0;   ///< height of the window
+        double ratio = 1.0;  ///< pixels of the screen for each one of the widget
+        Look look;
+        QImage backdrop{}; ///< the light, which stands still, so it is drawn once
+
+        /// Whether a picture drawn for `other` fits here.
+        bool Fits(const Job& other) const;
+    };
+
     struct Surface {
         QWidget* widget;
         Look look;
         bool self_painted;
+        Job job{}; ///< what the picture was drawn for
+        QImage picture{};
+    };
+
+    struct Drawn {
+        QWidget* widget;
+        Job job;
+        QImage picture;
     };
 
     void Watch(QWidget* surface, const Look& look, bool self_painted);
     void Tick();
+    void PointerAt(const QPointF& global);
+    double Aspect() const;
+    void ShowDrawn();
     void UpdateRunning();
+    Job MakeJob(const Surface& surface) const;
+    static QImage DrawBackdrop(const Job& job);
+    /// Draws the backdrop too if `job` has none yet.
+    static QImage Draw(Job& job);
     static void ApplyEnabled(const Surface& surface);
     double Seconds() const;
 
@@ -85,10 +124,15 @@ private:
     std::vector<Surface> surfaces;
     QTimer timer;
     QElapsedTimer clock;
+    QPoint pointer; ///< on the screen, when it was last looked for
     double elapsed = 0.0; ///< seconds before the clock was last started
+    double stirred = 0.0; ///< when `stir` was last moved on
     bool paused = false;
-    QImage frame;
-    QPixmap grain;
+    bool busy = false; ///< a picture is being drawn or waits to be shown
+    Flow::Stir stir;
+    Flow::Embers embers;
+    QThreadPool pool;
+    QFutureWatcher<std::vector<Drawn>> drawing;
 };
 
 } // namespace RekkaUI

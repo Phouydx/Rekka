@@ -7,6 +7,7 @@
 #pragma once
 
 #include <memory>
+#include <functional>
 #include <optional>
 
 #include <filesystem>
@@ -177,7 +178,8 @@ class MainWindow : public QMainWindow {
 public:
     void filterBarSetChecked(bool state);
     void UpdateUITheme();
-    explicit MainWindow(bool has_broken_vulkan);
+    /// `is_vulkan_broken` may have to wait for its answer.
+    explicit MainWindow(const std::function<bool()>& is_vulkan_broken);
     ~MainWindow() override;
 
     bool DropAction(QDropEvent* event);
@@ -267,7 +269,7 @@ private:
     void InitializeDebugWidgets();
     void InitializeRecentFileMenuActions();
 
-    void SetDefaultUIGeometry();
+    static QRect DefaultUIGeometry();
     void RestoreUIState();
 
     void ConnectWidgetEvents();
@@ -278,6 +280,8 @@ private:
     void PreventOSSleep();
     void AllowOSSleep();
 
+    void ShowLoadingScreen();
+    void ShowLibrary();
     bool LoadROM(const QString& filename, Service::AM::FrontendAppletParameters params);
     void BootGame(const QString& filename, Service::AM::FrontendAppletParameters params,
                   StartGameType with_config = StartGameType::Normal);

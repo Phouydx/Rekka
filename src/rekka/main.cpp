@@ -97,16 +97,12 @@ int main(int argc, char* argv[]) {
     }
 #endif
 
-    bool has_broken_vulkan = false;
     bool is_child = false;
     if (CheckEnvVars(&is_child)) {
         return 0;
     }
 
-    if (StartupChecks(argv[0], &has_broken_vulkan,
-                      Settings::values.perform_vulkan_check.GetValue())) {
-        return 0;
-    }
+    VulkanCheck vulkan_check(argv[0], Settings::values.perform_vulkan_check.GetValue());
 
 #ifdef REKKA_CRASH_DUMPS
     Breakpad::InstallCrashHandler();
@@ -208,7 +204,7 @@ int main(int argc, char* argv[]) {
     // generating shaders
     setlocale(LC_ALL, "C");
 
-    MainWindow main_window{has_broken_vulkan};
+    MainWindow main_window{[&vulkan_check] { return vulkan_check.IsBroken(); }};
     // After settings have been loaded by GMainWindow, apply the filter
     main_window.show();
 

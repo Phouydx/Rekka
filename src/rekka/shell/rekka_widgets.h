@@ -16,6 +16,8 @@
 #include <QStringList>
 #include <QWidget>
 
+#include "rekka/shell/flow_background.h"
+
 class QEnterEvent;
 class QEvent;
 class QLabel;
@@ -131,8 +133,6 @@ private:
     bool muted = false;
 };
 
-class FlowBackground;
-
 class HeroBanner : public QWidget {
     Q_OBJECT
 
@@ -161,6 +161,7 @@ protected:
 private:
     class StatusCell;
 
+    FlowBackground::Look FlowLook() const;
     void UpdateTextElision();
     static std::pair<QColor, QColor> ExtractMoodColors(const QPixmap& cover);
 

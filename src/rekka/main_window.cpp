@@ -55,6 +55,7 @@
 #include "set_play_time_dialog.h"
 #include "util/util.h"
 #include "rekka/game/game_list.h"
+#include "rekka/shell/opening_screen.h"
 #include "rekka/shell/rekka_shell.h"
 
 #include "applets/qt_amiibo_settings.h"
@@ -376,7 +377,7 @@ inline static bool isDarkMode() {
 }
 #endif // _WIN32
 
-MainWindow::MainWindow(bool has_broken_vulkan)
+MainWindow::MainWindow(const std::function<bool()>& is_vulkan_broken)
     : ui{std::make_unique<Ui::MainWindow>()},
       input_subsystem{std::make_shared<InputCommon::InputSubsystem>()}, user_data_migrator{this} {
     QtCommon::Init(this);
@@ -415,6 +416,12 @@ MainWindow::MainWindow(bool has_broken_vulkan)
 
     UISettings::RestoreWindowState(config);
 
+    // Making the window takes a while, mostly to find the controllers. Until then this is in its
+    // place.
+    std::optional<RekkaUI::OpeningScreen> opening_screen;
+    opening_screen.emplace(UISettings::values.geometry, DefaultUIGeometry());
+    opening_screen->ShowNow();
+
     LoadTranslation();
     FrontendCommon::GenerateSettings();
 
@@ -441,7 +448,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
     InitializeRecentFileMenuActions();
     InitializeHotkeys();
 
-    SetDefaultUIGeometry();
+    setGeometry(DefaultUIGeometry());
     RestoreUIState();
 
     ConnectMenuEvents();
@@ -456,6 +463,8 @@ MainWindow::MainWindow(bool has_broken_vulkan)
     UpdateWindowTitle();
 
     show();
+    repaint();
+    opening_screen.reset();
 
 #ifdef ENABLE_UPDATE_CHECKER
     if (UISettings::values.check_for_updates) {
@@ -497,7 +506,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
     connect(&update_input_timer, &QTimer::timeout, this, &MainWindow::UpdateInputDrivers);
     update_input_timer.start();
 
-    if (has_broken_vulkan) {
+    if (is_vulkan_broken()) {
         UISettings::values.has_broken_vulkan = true;
 
         QMessageBox::warning(this, tr("Broken Vulkan Installation Detected"),
@@ -1461,7 +1470,7 @@ void MainWindow::InitializeHotkeys() {
     });
 }
 
-void MainWindow::SetDefaultUIGeometry() {
+QRect MainWindow::DefaultUIGeometry() {
     // geometry: 53% of the window contents are in the upper screen half, 47% in the lower half
     const QRect screenRect = QGuiApplication::primaryScreen()->geometry();
 
@@ -1470,7 +1479,7 @@ void MainWindow::SetDefaultUIGeometry() {
     const int x = (screenRect.x() + screenRect.width()) / 2 - w / 2;
     const int y = (screenRect.y() + screenRect.height()) / 2 - h * 53 / 100;
 
-    setGeometry(x, y, w, h);
+    return {x, y, w, h};
 }
 
 void MainWindow::RestoreUIState() {
@@ -2078,7 +2087,16 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     // behavior of asking.
     skip_user_question = false;
 
+    // Loading takes a second or more, and the window can't do anything else then. A game that
+    // starts another part of itself is still on the screen.
+    const bool was_running = QtCommon::emu_thread != nullptr;
+    if (!was_running) {
+        ShowLoadingScreen();
+    }
     if (!LoadROM(filename, params)) {
+        if (!was_running) {
+            ShowLibrary();
+        }
         return;
     }
 
@@ -2132,16 +2150,7 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
 
     // Update the GUI
     UpdateStatusButtons();
-    if (ui->action_Single_Window_Mode->isChecked()) {
-        if (rekka_shell != nullptr) {
-            rekka_shell->hide();
-        }
-        game_list->hide();
-        game_list_placeholder->hide();
-    }
-    if (rekka_shell_active && ui->action_Show_Status_Bar->isChecked()) {
-        statusBar()->show();
-    }
+    ShowLoadingScreen();
     status_bar_update_timer.start(500);
     renderer_status_button->setDisabled(true);
     refresh_button->setDisabled(true);
@@ -2191,7 +2200,6 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     UpdateWindowTitle(title_name, title_version, gpu_vendor);
 
     loading_screen->Prepare(QtCommon::system->GetAppLoader());
-    loading_screen->show();
 
     emulation_running = true;
     if (rekka_shell != nullptr) {
@@ -2202,6 +2210,45 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     }
     UpdateRekkaGameBar();
     OnStartGame();
+}
+
+void MainWindow::ShowLoadingScreen() {
+    if (ui->action_Single_Window_Mode->isChecked()) {
+        if (rekka_shell != nullptr) {
+            rekka_shell->hide();
+        }
+        game_list->hide();
+        game_list_placeholder->hide();
+    }
+    if (rekka_shell_active && ui->action_Show_Status_Bar->isChecked()) {
+        statusBar()->show();
+    }
+    if (!loading_screen->isVisible()) {
+        loading_screen->Reset();
+        loading_screen->show();
+        // Right now: the window may be busy from here on.
+        layout()->activate();
+        ui->centralwidget->layout()->activate();
+        loading_screen->repaint();
+    }
+}
+
+void MainWindow::ShowLibrary() {
+    loading_screen->hide();
+    loading_screen->Clear();
+    if (rekka_shell_active && rekka_shell != nullptr) {
+        rekka_shell->SetLibraryEmpty(game_list->IsEmpty());
+        game_list->show();
+        rekka_shell->show();
+        statusBar()->hide();
+    } else {
+        if (game_list->IsEmpty()) {
+            game_list_placeholder->show();
+        } else {
+            game_list->show();
+        }
+        game_list->SetFilterFocus();
+    }
 }
 
 void MainWindow::BootGameFromList(const QString& filename, StartGameType with_config) {
@@ -2335,20 +2382,7 @@ void MainWindow::OnEmulationStopped() {
     UpdateMenuState();
 
     render_window->hide();
-    loading_screen->hide();
-    loading_screen->Clear();
-    if (rekka_shell_active && rekka_shell != nullptr) {
-        rekka_shell->SetLibraryEmpty(game_list->IsEmpty());
-        rekka_shell->show();
-        statusBar()->hide();
-    } else {
-        if (game_list->IsEmpty()) {
-            game_list_placeholder->show();
-        } else {
-            game_list->show();
-        }
-        game_list->SetFilterFocus();
-    }
+    ShowLibrary();
     tas_label->clear();
     input_subsystem->GetTas()->Stop();
     OnTasStateChanged();
@@ -3910,7 +3944,7 @@ void MainWindow::OnConfigure() {
 
         InitializeRecentFileMenuActions();
 
-        SetDefaultUIGeometry();
+        setGeometry(DefaultUIGeometry());
         RestoreUIState();
     }
     InitializeHotkeys();

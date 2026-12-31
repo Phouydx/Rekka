@@ -4,13 +4,15 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <random>
 #include <span>
+#include <utility>
 
+#include <QCursor>
 #include <QEvent>
 #include <QGuiApplication>
-#include <QLinearGradient>
+#include <QMouseEvent>
 #include <QPainter>
+#include <QtConcurrentRun>
 #include <QWidget>
 
 #ifdef _WIN32
@@ -27,10 +29,8 @@
 namespace RekkaUI {
 
 namespace {
-constexpr int kFieldWidth = 480;
-constexpr int kFieldHeight = 270;
 constexpr int kFrameMs = 33;
-constexpr int kGrainSize = 256;
+constexpr int kStirredFrameMs = 16; ///< follows the pointer closely
 constexpr int kStripPixels = 32 * 1024;
 
 /// Qt shares larger areas out to many threads. Waking them for every frame takes several times as
@@ -69,30 +69,24 @@ bool SystemAllowsMotion() {
 #endif
 }
 
-/// Faint noise. Without it dark gradients show steps on large screens.
-QPixmap MakeGrain() {
-    QImage image(kGrainSize, kGrainSize, QImage::Format_ARGB32_Premultiplied);
-    std::minstd_rand random{1};
-    for (int y = 0; y < kGrainSize; ++y) {
-        auto* row = reinterpret_cast<QRgb*>(image.scanLine(y));
-        for (int x = 0; x < kGrainSize; ++x) {
-            const bool light = random() % 2 != 0;
-            row[x] = qPremultiply(light ? qRgba(255, 255, 255, static_cast<int>(random() % 4))
-                                        : qRgba(0, 0, 0, static_cast<int>(random() % 10)));
-        }
-    }
-    return QPixmap::fromImage(image);
+Flow::Color ToFlow(const QColor& color) {
+    return {color.redF(), color.greenF(), color.blueF()};
 }
 } // namespace
 
-FlowBackground::FlowBackground(QWidget* area_)
-    : QObject(area_), area{area_}, frame(kFieldWidth, kFieldHeight, QImage::Format_RGB32),
-      grain{MakeGrain()} {
+FlowBackground::FlowBackground(QWidget* area_) : QObject(area_), area{area_} {
+    pool.setMaxThreadCount(1);
+    pool.setThreadPriority(QThread::LowPriority);
+    timer.setTimerType(Qt::PreciseTimer);
     timer.setInterval(kFrameMs);
     connect(&timer, &QTimer::timeout, this, &FlowBackground::Tick);
+    connect(&drawing, &QFutureWatcherBase::finished, this, &FlowBackground::ShowDrawn);
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
             &FlowBackground::UpdateRunning);
-    Tick();
+}
+
+FlowBackground::~FlowBackground() {
+    pool.waitForDone();
 }
 
 bool FlowBackground::IsEnabled() {
@@ -103,8 +97,16 @@ void FlowBackground::Attach(QWidget* surface, const Look& look) {
     Watch(surface, look, false);
 }
 
-void FlowBackground::AttachSelfPainted(QWidget* surface) {
-    Watch(surface, {}, true);
+void FlowBackground::AttachSelfPainted(QWidget* surface, const Look& look) {
+    Watch(surface, look, true);
+}
+
+void FlowBackground::SetLook(QWidget* surface, const Look& look) {
+    const auto it = std::ranges::find(surfaces, surface, &Surface::widget);
+    if (it != surfaces.end()) {
+        it->look = look;
+        surface->update();
+    }
 }
 
 void FlowBackground::Watch(QWidget* surface, const Look& look, bool self_painted) {
@@ -117,6 +119,14 @@ void FlowBackground::Watch(QWidget* surface, const Look& look, bool self_painted
 }
 
 bool FlowBackground::eventFilter(QObject* watched, QEvent* event) {
+    // While it runs, this sees the events of the whole program. Movements come to whichever window
+    // is below the pointer, and parts of the main window are windows of their own.
+    if (watched->isWindowType()) {
+        if (event->type() == QEvent::MouseMove || event->type() == QEvent::Enter) {
+            PointerAt(static_cast<const QSinglePointEvent*>(event)->globalPosition());
+        }
+        return false;
+    }
     switch (event->type()) {
     case QEvent::Paint: {
         const auto it = std::ranges::find(surfaces, watched, &Surface::widget);
@@ -124,8 +134,7 @@ bool FlowBackground::eventFilter(QObject* watched, QEvent* event) {
             break;
         }
         QPainter painter(it->widget);
-        Paint(painter, it->widget, it->look);
-        PaintGrain(painter, it->widget);
+        Paint(painter, it->widget);
         return true;
     }
     case QEvent::Show:
@@ -138,107 +147,143 @@ bool FlowBackground::eventFilter(QObject* watched, QEvent* event) {
     return QObject::eventFilter(watched, event);
 }
 
-void FlowBackground::Paint(QPainter& painter, const QWidget* surface, const Look& look,
-                           const std::function<void(QPainter&)>& shade_over) const {
-    const QRect target = surface->rect();
+FlowBackground::Job FlowBackground::MakeJob(const Surface& surface) const {
+    const QWidget* const widget = surface.widget;
     const QSizeF whole = area->size();
-    if (target.isEmpty() || whole.isEmpty()) {
-        return;
-    }
-    const QPointF origin = surface->mapTo(area, QPoint(0, 0));
+    const QPointF origin = widget->mapTo(area, QPoint(0, 0));
+    const QWidget* const last = surface.look.corner;
     const QPointF corner =
-        look.corner != nullptr
-            ? QPointF(look.corner->mapTo(area, QPoint(look.corner->width(), look.corner->height())))
-            : QPointF(whole.width(), whole.height());
-    if (corner.x() <= 0.0 || corner.y() <= 0.0) {
-        return;
+        last != nullptr ? QPointF(last->mapTo(area, QPoint(last->width(), last->height())))
+                        : QPointF(whole.width(), whole.height());
+    if (widget->rect().isEmpty() || corner.x() <= 0.0 || corner.y() <= 0.0) {
+        return {};
     }
-
-    // Pixels of the small picture for each pixel here. The picture keeps its shape.
-    const double scale = 1.0 / (std::max)(corner.x() / kFieldWidth, corner.y() / kFieldHeight);
-    const QRectF source(kFieldWidth - (corner.x() - origin.x()) * scale,
-                        kFieldHeight - (corner.y() - origin.y()) * scale, target.width() * scale,
-                        target.height() * scale);
-
-    // All shading goes into the small picture. Over the full size each layer would cost as much as
-    // the picture itself.
-    const QRect piece = source.toAlignedRect();
-    QImage small_picture = frame.copy(piece);
-    QPainter shading(&small_picture);
-    shading.translate(source.topLeft() - piece.topLeft());
-    shading.scale(scale, scale);
-    // The outer pixels of the small picture reach over the edge.
-    const QRect over_edge = target.adjusted(-kFieldWidth, -kFieldWidth, kFieldWidth, kFieldWidth);
-    const auto cover = [&look](double visible) {
-        QColor color = look.base;
-        color.setAlphaF(static_cast<float>(1.0 - visible * look.strength));
-        return color;
+    // The picture keeps its shape, and its lower right corner is always there.
+    constexpr double picture_width = Flow::kScreenWidth / Flow::kScreenHeight;
+    const double scale = 1.0 / (std::max)(corner.x() / picture_width, corner.y());
+    const double left = picture_width - corner.x() * scale;
+    const double top = 1.0 - corner.y() * scale;
+    const double ratio = widget->devicePixelRatioF();
+    Job job{
+        .view = {.width = static_cast<int>(std::ceil(widget->width() * ratio)),
+                 .height = static_cast<int>(std::ceil(widget->height() * ratio)),
+                 .left = left + origin.x() * scale,
+                 .top = top + origin.y() * scale,
+                 .step = scale / ratio},
+        .embers = embers.All(),
+        .origin = origin,
+        .unit = whole.height(),
+        .ratio = ratio,
+        .look = surface.look,
     };
-    if (look.fade == Fade::None) {
-        if (look.strength < 1.0) {
-            shading.fillRect(over_edge, cover(1.0));
-        }
-    } else {
-        QLinearGradient shade(0.0, 0.0, 0.0, target.height());
-        if (look.fade == Fade::Band) {
-            shade.setColorAt(0.0, cover(0.0));
-            shade.setColorAt(0.22, cover(0.0));
-            shade.setColorAt(0.5, cover(1.0));
-            shade.setColorAt(0.78, cover(0.0));
-        } else {
-            shade.setColorAt(0.0, cover(1.0));
-        }
-        shade.setColorAt(1.0, cover(0.0));
-        shading.fillRect(over_edge, shade);
+    if (job.Fits(surface.job)) {
+        job.backdrop = surface.job.backdrop;
     }
-    if (shade_over) {
-        shade_over(shading);
-    }
-    shading.end();
-
-    painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    painter.setCompositionMode(QPainter::CompositionMode_Source);
-    painter.save();
-    ForEachStrip(target, painter.device()->devicePixelRatio(), [&](const QRect& strip) {
-        painter.setClipRect(strip);
-        painter.drawImage(QRectF(target), small_picture, source.translated(-piece.topLeft()));
-    });
-    painter.restore();
-    painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
-
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(Qt::NoPen);
-    const double now = Seconds();
-    for (int i = 0; i < Flow::kSparkCount; ++i) {
-        const Flow::Spark spark = Flow::SparkAt(i, now);
-        const QPointF center(spark.x * whole.width() - origin.x(),
-                             spark.y * whole.height() - origin.y());
-        const double halo = spark.radius * 3.0;
-        if (!QRectF(target).adjusted(-halo, -halo, halo, halo).contains(center)) {
-            continue;
-        }
-        QColor color(255, 196 - static_cast<int>(spark.warmth * 19.0f),
-                     176 - static_cast<int>(spark.warmth * 77.0f));
-        const float alpha =
-            spark.alpha * static_cast<float>(Visible(look, center.y() / target.height()));
-        color.setAlphaF(alpha * 0.2f);
-        painter.setBrush(color);
-        painter.drawEllipse(center, halo, halo);
-        color.setAlphaF(alpha);
-        painter.setBrush(color);
-        painter.drawEllipse(center, spark.radius, spark.radius);
-    }
+    return job;
 }
 
-void FlowBackground::PaintGrain(QPainter& painter, const QWidget* surface) const {
-    // One grain for each pixel of the screen. Enlarging it would be slow.
-    const qreal ratio = painter.device()->devicePixelRatio();
-    const QRect pixels(0, 0, static_cast<int>(std::ceil(surface->width() * ratio)),
-                       static_cast<int>(std::ceil(surface->height() * ratio)));
+bool FlowBackground::Job::Fits(const Job& other) const {
+    return view == other.view && look == other.look;
+}
+
+QImage FlowBackground::DrawBackdrop(const Job& job) {
+    if (job.view.width <= 0 || job.view.height <= 0) {
+        return {};
+    }
+    Flow::Shading shading{.columns = Flow::Tint(job.view.width),
+                          .rows = Flow::Tint(job.view.height)};
+    const Flow::Color base = ToFlow(job.look.base);
+    for (int y = 0; y < job.view.height; ++y) {
+        const double visible = Visible(job.look, (y + 0.5) / job.view.height);
+        shading.rows.Cover(static_cast<std::size_t>(y), base, static_cast<float>(1.0 - visible));
+    }
+    for (const std::vector<Stop>& wash : job.look.washes) {
+        if (wash.empty()) {
+            continue;
+        }
+        std::size_t next = 0;
+        for (int x = 0; x < job.view.width; ++x) {
+            const double at = (x + 0.5) / job.view.width;
+            while (next < wash.size() && wash[next].at < at) {
+                ++next;
+            }
+            const Stop& to = wash[(std::min)(next, wash.size() - 1)];
+            const Stop& from = wash[next > 0 ? next - 1 : 0];
+            const float part =
+                to.at > from.at
+                    ? static_cast<float>(std::clamp((at - from.at) / (to.at - from.at), 0.0, 1.0))
+                    : 1.0f;
+            const Flow::Color a = ToFlow(from.color);
+            const Flow::Color b = ToFlow(to.color);
+            const auto mix = [part](float first, float second) {
+                return first + (second - first) * part;
+            };
+            shading.columns.Cover(static_cast<std::size_t>(x),
+                                  {mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b)},
+                                  mix(from.color.alphaF(), to.color.alphaF()));
+        }
+    }
+
+    QImage picture(job.view.width, job.view.height, QImage::Format_RGB32);
+    if (picture.isNull()) {
+        return {};
+    }
+    // Rows of 32 bit pixels have no gaps between them.
+    Flow::Render(std::span(reinterpret_cast<std::uint32_t*>(picture.bits()),
+                           static_cast<std::size_t>(job.view.width) *
+                               static_cast<std::size_t>(job.view.height)),
+                 job.view, shading);
+    return picture;
+}
+
+QImage FlowBackground::Draw(Job& job) {
+    if (job.backdrop.isNull()) {
+        job.backdrop = DrawBackdrop(job);
+    }
+    if (job.backdrop.isNull()) {
+        return {};
+    }
+    QImage picture = job.backdrop.copy();
+    if (picture.isNull()) {
+        return {};
+    }
+    const std::span pixels(reinterpret_cast<std::uint32_t*>(picture.bits()),
+                           static_cast<std::size_t>(job.view.width) *
+                               static_cast<std::size_t>(job.view.height));
+    for (const Flow::Ember& ember : job.embers) {
+        const double x = (ember.x * job.unit - job.origin.x()) * job.ratio;
+        const double y = (ember.y * job.unit - job.origin.y()) * job.ratio;
+        const double visible = Visible(job.look, y / job.view.height);
+        Flow::DrawEmber(pixels, job.view.width, job.view.height, static_cast<float>(x),
+                        static_cast<float>(y), static_cast<float>(ember.radius * job.ratio),
+                        ember.Alpha() * static_cast<float>(visible), ember.warmth);
+    }
+    picture.setDevicePixelRatio(job.ratio);
+    return picture;
+}
+
+void FlowBackground::Paint(QPainter& painter, const QWidget* widget) {
+    const auto it = std::ranges::find(surfaces, widget, &Surface::widget);
+    if (it == surfaces.end()) {
+        return;
+    }
+    if (embers.All().empty()) {
+        embers.Advance(0.0, Aspect(), stir);
+    }
+    // New, or another size than the last picture: that can't wait for the other thread.
+    Job job = MakeJob(*it);
+    if (it->picture.isNull() || !job.Fits(it->job)) {
+        it->picture = Draw(job);
+        it->job = std::move(job);
+    }
+    if (it->picture.isNull()) {
+        return;
+    }
     painter.save();
-    painter.scale(1.0 / ratio, 1.0 / ratio);
-    ForEachStrip(pixels, 1.0, [&](const QRect& strip) {
-        painter.drawTiledPixmap(strip, grain, QPoint(0, strip.y() % kGrainSize));
+    painter.setCompositionMode(QPainter::CompositionMode_Source);
+    ForEachStrip(widget->rect(), it->job.ratio, [&](const QRect& strip) {
+        painter.setClipRect(strip);
+        painter.drawImage(QPointF(0.0, 0.0), it->picture);
     });
     painter.restore();
 }
@@ -261,6 +306,10 @@ void FlowBackground::Refresh() {
     }
 }
 
+double FlowBackground::Aspect() const {
+    return static_cast<double>(area->width()) / (std::max)(1, area->height());
+}
+
 double FlowBackground::Seconds() const {
     return elapsed + (clock.isValid() ? static_cast<double>(clock.elapsed()) / 1000.0 : 0.0);
 }
@@ -277,27 +326,66 @@ void FlowBackground::UpdateRunning() {
     if (run) {
         clock.start();
         timer.start();
+        qApp->installEventFilter(this);
     } else {
         elapsed = Seconds();
         clock.invalidate();
         timer.stop();
+        qApp->removeEventFilter(this);
+    }
+}
+
+void FlowBackground::PointerAt(const QPointF& global) {
+    const QPointF at = area->mapFromGlobal(global);
+    if (QRectF(area->rect()).contains(at)) {
+        stir.MoveTo(at.x() / area->height(), at.y() / area->height());
+        timer.setInterval(kStirredFrameMs);
+    } else {
+        stir.Leave();
     }
 }
 
 void FlowBackground::Tick() {
-    if (timer.isActive()) {
-        // Nothing reports every way a window can disappear, so this looks again.
-        UpdateRunning();
-        if (!timer.isActive()) {
-            return;
-        }
+    // Nothing reports every way a window can disappear, so this looks again.
+    UpdateRunning();
+    if (!timer.isActive() || busy) {
+        return;
     }
-    Flow::Render(std::span(reinterpret_cast<std::uint32_t*>(frame.bits()),
-                           static_cast<std::size_t>(kFieldWidth) * kFieldHeight),
-                 kFieldWidth, kFieldHeight, Seconds());
+    // Not every movement comes as an event, and none does over another program.
+    if (const QPoint at = QCursor::pos(); at != pointer) {
+        pointer = at;
+        PointerAt(at);
+    }
+    const double now = Seconds();
+    stir.Advance(now - stirred);
+    embers.Advance(now - stirred, Aspect(), stir);
+    stirred = now;
+    timer.setInterval(stir.IsMoving() ? kStirredFrameMs : kFrameMs);
+
+    std::vector<Drawn> jobs;
     for (const Surface& surface : surfaces) {
         if (surface.widget->isVisible()) {
-            surface.widget->update();
+            jobs.push_back({surface.widget, MakeJob(surface), {}});
+        }
+    }
+    busy = true;
+    drawing.setFuture(QtConcurrent::run(&pool, [jobs = std::move(jobs)]() mutable {
+        for (Drawn& drawn : jobs) {
+            drawn.picture = Draw(drawn.job);
+        }
+        return std::move(jobs);
+    }));
+}
+
+void FlowBackground::ShowDrawn() {
+    busy = false;
+    for (Drawn& drawn : drawing.future().takeResult()) {
+        // The widget may be gone or have changed since.
+        const auto it = std::ranges::find(surfaces, drawn.widget, &Surface::widget);
+        if (it != surfaces.end() && !drawn.picture.isNull()) {
+            it->picture = std::move(drawn.picture);
+            it->job = std::move(drawn.job);
+            it->widget->update();
         }
     }
 }

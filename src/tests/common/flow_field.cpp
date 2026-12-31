@@ -9,12 +9,13 @@
 #include "rekka/shell/flow_field.h"
 
 namespace {
+constexpr double Frame = 1.0 / 60.0;
 constexpr int Width = 160;
 constexpr int Height = 90;
 
-std::vector<std::uint32_t> Draw(double time) {
+std::vector<std::uint32_t> Draw() {
     std::vector<std::uint32_t> pixels(Width * Height);
-    RekkaUI::Flow::Render(pixels, Width, Height, time);
+    RekkaUI::Flow::Render(pixels, Width, Height);
     return pixels;
 }
 
@@ -31,34 +32,18 @@ int LargestChange(const std::vector<std::uint32_t>& a, const std::vector<std::ui
 }
 } // namespace
 
-TEST_CASE("Flow background moves slowly and never jumps", "[common]") {
-    REQUIRE(Draw(12.0) == Draw(12.0));
-    // Also after the program was open for a week.
-    for (const double start : {0.0, 90.0, 604800.0}) {
-        CAPTURE(start);
-        REQUIRE(LargestChange(Draw(start), Draw(start + 5.0)) > 20);
-        for (int i = 0; i < 60; ++i) {
-            const double time = start + i / 30.0;
-            // Where a thin thread of light passes, an hour of it changes by up to 25.
-            REQUIRE(LargestChange(Draw(time), Draw(time + 1.0 / 30.0)) <= 30);
-        }
-    }
-}
-
 TEST_CASE("Flow background is red and leaves room for text", "[common]") {
     std::size_t red = 0;
     std::size_t bright = 0;
     std::size_t all = 0;
-    for (int i = 0; i < 100; ++i) {
-        for (const std::uint32_t pixel : Draw(i * 7.0)) {
-            const auto r = pixel >> 16 & 0xff;
-            const auto g = pixel >> 8 & 0xff;
-            REQUIRE(pixel >> 24 == 0xff);
-            REQUIRE(r >= g);
-            red += r > 60;
-            bright += g > 120;
-            ++all;
-        }
+    for (const std::uint32_t pixel : Draw()) {
+        const auto r = pixel >> 16 & 0xff;
+        const auto g = pixel >> 8 & 0xff;
+        REQUIRE(pixel >> 24 == 0xff);
+        REQUIRE(r >= g);
+        red += r > 60;
+        bright += g > 120;
+        ++all;
     }
     REQUIRE(red > all / 10);
     REQUIRE(bright < all / 100);
@@ -66,23 +51,161 @@ TEST_CASE("Flow background is red and leaves room for text", "[common]") {
 
 TEST_CASE("Flow background does not write into a picture that is too small", "[common]") {
     std::vector<std::uint32_t> pixels(10, 7);
-    RekkaUI::Flow::Render(pixels, Width, Height, 1.0);
-    RekkaUI::Flow::Render(pixels, 0, 0, 1.0);
+    RekkaUI::Flow::Render(pixels, Width, Height);
+    RekkaUI::Flow::Render(pixels, 0, 0);
     REQUIRE(pixels == std::vector<std::uint32_t>(10, 7));
 }
 
-TEST_CASE("Flow background sparks start over unseen", "[common]") {
-    for (int i = 0; i < RekkaUI::Flow::kSparkCount; ++i) {
-        auto last = RekkaUI::Flow::SparkAt(i, 0.0);
-        for (int step = 1; step < 3000; ++step) {
-            const auto spark = RekkaUI::Flow::SparkAt(i, step / 30.0);
-            REQUIRE(spark.alpha >= 0.0f);
-            REQUIRE(spark.alpha <= 0.31f);
-            if (std::abs(spark.y - last.y) > 0.05f) {
-                REQUIRE(last.alpha < 0.02f);
-                REQUIRE(spark.alpha < 0.02f);
+TEST_CASE("Flow background particles come and go unseen", "[common]") {
+    RekkaUI::Flow::Embers embers;
+    const RekkaUI::Flow::Stir still;
+    embers.Advance(0.0, 1.8, still);
+    auto last = embers.All();
+    for (int step = 1; step < 3000; ++step) {
+        embers.Advance(Frame, 1.8, still);
+        const auto& now = embers.All();
+        for (std::size_t i = 0; i < now.size(); ++i) {
+            REQUIRE(now[i].Alpha() >= 0.0f);
+            if (std::hypot(now[i].x - last[i].x, now[i].y - last[i].y) > 0.01f) {
+                REQUIRE(last[i].Alpha() < 0.02f);
+                REQUIRE(now[i].Alpha() < 0.02f);
             }
-            last = spark;
+        }
+        last = now;
+    }
+}
+
+TEST_CASE("Flow background particles are carried along by the pointer and settle", "[common]") {
+    RekkaUI::Flow::Embers pushed, left_alone;
+    RekkaUI::Flow::Stir stir;
+    const RekkaUI::Flow::Stir still;
+    const auto advance = [&](double seconds) {
+        stir.Advance(seconds);
+        pushed.Advance(seconds, 1.8, stir);
+        left_alone.Advance(seconds, 1.8, still);
+    };
+    advance(0.0);
+    const auto start = pushed.All();
+    stir.MoveTo(0.4, 0.5);
+    for (int i = 0; i <= 60; ++i) { // to the right in a second
+        stir.MoveTo(0.4 + i / 60.0, 0.5);
+        advance(Frame);
+    }
+    int near = 0;
+    float along = 0.0f;
+    for (std::size_t i = 0; i < start.size(); ++i) {
+        const auto& ember = pushed.All()[i];
+        const float moved = ember.x - left_alone.All()[i].x;
+        REQUIRE(std::hypot(ember.vx, ember.vy) < 1.4f);
+        if (start[i].x > 0.6f && start[i].x < 1.2f && std::abs(start[i].y - 0.5f) < 0.04f) {
+            ++near;
+            along += moved;
+        }
+        if (std::abs(start[i].y - 0.5f) > 0.48f) { // far away
+            REQUIRE(std::abs(moved) < 0.02f);
         }
     }
+    REQUIRE(near > 5);
+    REQUIRE(along / static_cast<float>(near) > 0.08f);
+
+    stir.Leave();
+    for (int i = 0; i < 60 * 8; ++i) {
+        advance(Frame);
+    }
+    for (const auto& ember : pushed.All()) { // back to drifting
+        REQUIRE(std::hypot(ember.vx, ember.vy) < 0.08f);
+    }
+}
+
+TEST_CASE("Flow background particles stay inside their picture", "[common]") {
+    std::vector<std::uint32_t> pixels(Width * Height, 0xff000000u);
+    const auto empty = pixels;
+    RekkaUI::Flow::DrawEmber(pixels, Width, Height, -40.0f, -40.0f, 2.0f, 1.0f, 0.5f);
+    REQUIRE(pixels == empty);
+    for (const auto [x, y] : {std::pair{0.0f, 0.0f}, {Width * 1.0f, Height * 1.0f}}) {
+        RekkaUI::Flow::DrawEmber(pixels, Width, Height, x, y, 2.0f, 1.0f, 0.5f);
+    }
+    REQUIRE(pixels.front() == 0xffffbb8au);
+    REQUIRE(pixels.back() != empty.back());
+}
+
+TEST_CASE("Flow background is the same picture at every size", "[common]") {
+    constexpr int Times = 8;
+    std::vector<std::uint32_t> large(Width * Times * Height * Times);
+    RekkaUI::Flow::Render(large, Width * Times, Height * Times);
+    const auto small = Draw();
+    for (int y = 0; y < Height; ++y) {
+        for (int x = 0; x < Width; ++x) {
+            int sum = 0;
+            for (int i = 0; i < Times * Times; ++i) {
+                const int at = (y * Times + i / Times) * Width * Times + x * Times + i % Times;
+                sum += static_cast<int>(large[at] >> 16 & 0xff);
+            }
+            const int red = static_cast<int>(small[y * Width + x] >> 16 & 0xff);
+            // The middle of a pixel is brighter than all of it where a thin thread passes.
+            REQUIRE(std::abs(sum / (Times * Times) - red) <= 35);
+        }
+    }
+}
+
+TEST_CASE("Flow background draws a part as it is in the whole picture", "[common]") {
+    // Drawn on their own grid, so the parts may differ by a rounding step.
+    constexpr int Large = 1080;
+    constexpr int Wide = 1920;
+    std::vector<std::uint32_t> whole(Wide * Large);
+    RekkaUI::Flow::Render(whole, Wide, Large);
+    const RekkaUI::Flow::View view{
+        .width = 300, .height = 200, .left = 1201.0 / Large, .top = 533.0 / Large,
+        .step = 1.0 / Large};
+    std::vector<std::uint32_t> part(300 * 200);
+    RekkaUI::Flow::Render(part, view);
+    int largest = 0;
+    for (int y = 0; y < 200; ++y) {
+        for (int x = 0; x < 300; ++x) {
+            largest = std::max(largest, LargestChange({part[y * 300 + x]},
+                                                      {whole[(y + 533) * Wide + x + 1201]}));
+        }
+    }
+    REQUIRE(largest <= 2);
+}
+
+TEST_CASE("Flow background shading covers the light", "[common]") {
+    using namespace RekkaUI::Flow;
+    const View view{.width = Width, .height = Height, .step = 1.0 / Height};
+    std::vector<std::uint32_t> pixels(Width * Height);
+    Shading shading{.columns = Tint(Width), .rows = Tint(Height)};
+    shading.rows.Cover(5, {0.2f, 0.4f, 0.6f}, 1.0f);
+    shading.columns.Cover(7, {1.0f, 1.0f, 1.0f}, 1.0f);
+    Render(pixels, view, shading);
+    const auto plain = Draw();
+    REQUIRE(LargestChange({pixels[5 * Width + 3]}, {0xff336699u}) <= 1);
+    // Columns come after the rows.
+    REQUIRE(LargestChange({pixels[5 * Width + 7]}, {0xffffffffu}) <= 1);
+    REQUIRE(pixels[6 * Width + 8] == plain[6 * Width + 8]);
+}
+
+TEST_CASE("Flow background currents calm down, whatever the pointer does", "[common]") {
+    RekkaUI::Flow::Stir stir;
+    REQUIRE_FALSE(stir.IsMoving());
+    for (int i = 0; i < 240; ++i) {
+        if (i % 20 == 0) { // from one side to the other at once
+            stir.MoveTo(i % 40 == 0 ? 0.3 : 1.5, i % 60 == 0 ? 0.3 : 0.8);
+        }
+        stir.Advance(Frame);
+        for (const auto& current : stir.Currents()) {
+            REQUIRE(std::hypot(current.vx, current.vy) < 1.3f);
+        }
+    }
+    REQUIRE(stir.IsMoving());
+    // Coming back in elsewhere is no movement through the picture.
+    stir.Leave();
+    stir.MoveTo(0.2, 0.2);
+    stir.Advance(Frame);
+    for (const auto& current : stir.Currents()) {
+        REQUIRE(std::hypot(current.vx, current.vy) < 0.001f);
+    }
+    // A long pause, such as when the computer slept, must not throw it off.
+    stir.MoveTo(1.5, 0.8);
+    stir.Advance(3600.0);
+    REQUIRE_FALSE(stir.IsMoving());
 }

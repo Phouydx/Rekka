@@ -71,83 +71,67 @@ bool CheckEnvVars(bool* is_child) {
     return false;
 }
 
-bool StartupChecks(const char* arg0, bool* has_broken_vulkan, bool perform_vulkan_check) {
+VulkanCheck::VulkanCheck(const char* arg0, bool perform) {
+    if (!perform) {
+        return;
+    }
 #ifdef _WIN32
-    // Set the startup variable for child processes
-    const bool env_var_set = SetEnvironmentVariableA(STARTUP_CHECK_ENV_VAR, ENV_VAR_ENABLED_TEXT);
-    if (!env_var_set) {
+    // The child process gets a copy of the variables as they are when it starts
+    if (!SetEnvironmentVariableA(STARTUP_CHECK_ENV_VAR, ENV_VAR_ENABLED_TEXT)) {
         fmt::print(stderr, "SetEnvironmentVariableA failed to set {} with error {}\n",
                    STARTUP_CHECK_ENV_VAR, GetLastError());
-        return false;
+        return;
     }
-
-    if (perform_vulkan_check) {
-        // Spawn child process that performs Vulkan check
-        PROCESS_INFORMATION process_info;
-        std::memset(&process_info, '\0', sizeof(process_info));
-
-        if (!SpawnChild(arg0, &process_info, 0)) {
-            return false;
-        }
-
-        // Wait until the process exits and get exit code from it
-        WaitForSingleObject(process_info.hProcess, INFINITE);
-        DWORD exit_code = STILL_ACTIVE;
-        const int err = GetExitCodeProcess(process_info.hProcess, &exit_code);
-        if (err == 0) {
-            fmt::print(stderr, "GetExitCodeProcess failed with error {}\n", GetLastError());
-        }
-
-        // Vulkan is broken if the child crashed (return value is not zero)
-        *has_broken_vulkan = (exit_code != 0);
-
-        if (CloseHandle(process_info.hProcess) == 0) {
-            fmt::print(stderr, "CloseHandle failed with error {}\n", GetLastError());
-        }
-        if (CloseHandle(process_info.hThread) == 0) {
-            fmt::print(stderr, "CloseHandle failed with error {}\n", GetLastError());
-        }
-    }
-
+    running = SpawnChild(arg0, &process_info, 0);
     if (!SetEnvironmentVariableA(STARTUP_CHECK_ENV_VAR, nullptr)) {
         fmt::print(stderr, "SetEnvironmentVariableA failed to clear {} with error {}\n",
                    STARTUP_CHECK_ENV_VAR, GetLastError());
     }
-
 #else
-    const int env_var_set = setenv(STARTUP_CHECK_ENV_VAR, ENV_VAR_ENABLED_TEXT, 1);
-    if (env_var_set == -1) {
+    if (setenv(STARTUP_CHECK_ENV_VAR, ENV_VAR_ENABLED_TEXT, 1) == -1) {
         const int err = errno;
         fmt::print(stderr, "setenv failed to set {} with error {}\n", STARTUP_CHECK_ENV_VAR, err);
-        return false;
+        return;
     }
-
-    if (perform_vulkan_check) {
-        const pid_t pid = SpawnChild(arg0);
-        if (pid == -1) {
-            return false;
-        }
-
-        // Get exit code from child process
-        int status;
-        const int r_val = waitpid(pid, &status, 0);
-        if (r_val == -1) {
-            const int err = errno;
-            fmt::print(stderr, "wait failed with error {}\n", err);
-            return false;
-        }
-        // Vulkan is broken if the child crashed (return value is not zero)
-        *has_broken_vulkan = (status != 0);
-    }
-
-    const int env_var_cleared = unsetenv(STARTUP_CHECK_ENV_VAR);
-    if (env_var_cleared == -1) {
+    pid = SpawnChild(arg0);
+    running = pid != -1;
+    if (unsetenv(STARTUP_CHECK_ENV_VAR) == -1) {
         const int err = errno;
         fmt::print(stderr, "unsetenv failed to clear {} with error {}\n", STARTUP_CHECK_ENV_VAR,
                    err);
     }
 #endif
-    return false;
+}
+
+VulkanCheck::~VulkanCheck() {
+    IsBroken();
+}
+
+bool VulkanCheck::IsBroken() {
+    if (!running) {
+        return broken;
+    }
+    running = false;
+    // Vulkan is broken if the child crashed (return value is not zero)
+#ifdef _WIN32
+    WaitForSingleObject(process_info.hProcess, INFINITE);
+    DWORD exit_code = STILL_ACTIVE;
+    if (GetExitCodeProcess(process_info.hProcess, &exit_code) == 0) {
+        fmt::print(stderr, "GetExitCodeProcess failed with error {}\n", GetLastError());
+    }
+    broken = exit_code != 0;
+    CloseHandle(process_info.hProcess);
+    CloseHandle(process_info.hThread);
+#else
+    int status = 0;
+    if (waitpid(pid, &status, 0) == -1) {
+        const int err = errno;
+        fmt::print(stderr, "wait failed with error {}\n", err);
+        return broken;
+    }
+    broken = status != 0;
+#endif
+    return broken;
 }
 
 #ifdef _WIN32

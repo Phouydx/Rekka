@@ -15,7 +15,28 @@ constexpr char ENV_VAR_ENABLED_TEXT[] = "ON";
 
 void CheckVulkan();
 bool CheckEnvVars(bool* is_child);
-bool StartupChecks(const char* arg0, bool* has_broken_vulkan, bool perform_vulkan_check);
+
+/// Tries in another process whether Vulkan starts, because a broken driver may crash. It runs
+/// beside this one until the answer is needed.
+class VulkanCheck {
+public:
+    VulkanCheck(const char* arg0, bool perform);
+    ~VulkanCheck();
+    VulkanCheck(const VulkanCheck&) = delete;
+    VulkanCheck& operator=(const VulkanCheck&) = delete;
+
+    /// Waits for the end of the check.
+    bool IsBroken();
+
+private:
+    bool running = false;
+    bool broken = false;
+#ifdef _WIN32
+    PROCESS_INFORMATION process_info{};
+#else
+    pid_t pid = -1;
+#endif
+};
 
 #ifdef _WIN32
 bool SpawnChild(const char* arg0, PROCESS_INFORMATION* pi, int flags);

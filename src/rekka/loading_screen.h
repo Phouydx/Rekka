@@ -42,8 +42,10 @@ public:
 
     ~LoadingScreen();
 
-    /// Call before showing the loading screen to load the widgets with the logo and banner for the
-    /// currently loaded application.
+    /// Call before showing the loading screen. Nothing of the last application is left on it.
+    void Reset();
+
+    /// Loads the widgets with the logo and banner of the currently loaded application.
     void Prepare(Loader::AppLoader& loader);
 
     /// After the loading screen is hidden, the owner of this class can call this to clean up any

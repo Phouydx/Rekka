@@ -66,6 +66,8 @@ LoadingScreen::LoadingScreen(QWidget* parent)
     // loading screen widget's background color black. This way we can create a fade to black effect
     opacity_effect = new QGraphicsOpacityEffect(this);
     opacity_effect->setOpacity(1);
+    // Only on while it fades: the effect copies all of the picture each time.
+    opacity_effect->setEnabled(false);
     ui->fade_parent->setGraphicsEffect(opacity_effect);
 
     // The logo and the banner of a game are pictures on black, so the background stays between them.
@@ -83,6 +85,7 @@ LoadingScreen::LoadingScreen(QWidget* parent)
     connect(fadeout_animation.get(), &QPropertyAnimation::finished, [this] {
         hide();
         opacity_effect->setOpacity(1);
+        opacity_effect->setEnabled(false);
         emit Hidden();
     });
     connect(this, &LoadingScreen::LoadProgress, this, &LoadingScreen::OnLoadProgress,
@@ -102,6 +105,17 @@ LoadingScreen::LoadingScreen(QWidget* parent)
 }
 
 LoadingScreen::~LoadingScreen() = default;
+
+void LoadingScreen::Reset() {
+    fadeout_animation->stop();
+    opacity_effect->setOpacity(1);
+    opacity_effect->setEnabled(false);
+    Clear();
+    ui->banner->clear();
+    ui->logo->clear();
+    slow_shader_compile_start = false;
+    OnLoadProgress(VideoCore::LoadCallbackStage::Prepare, 0, 0);
+}
 
 void LoadingScreen::Prepare(Loader::AppLoader& loader) {
     std::vector<u8> buffer;
@@ -132,6 +146,7 @@ void LoadingScreen::Prepare(Loader::AppLoader& loader) {
 }
 
 void LoadingScreen::OnLoadComplete() {
+    opacity_effect->setEnabled(true);
     fadeout_animation->start(QPropertyAnimation::KeepWhenStopped);
 }
 
