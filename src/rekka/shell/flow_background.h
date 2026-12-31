@@ -3,15 +3,17 @@
 
 #pragma once
 
+#include <atomic>
+#include <chrono>
+#include <stop_token>
+#include <thread>
 #include <vector>
 
 #include <QColor>
-#include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QImage>
 #include <QObject>
 #include <QThreadPool>
-#include <QTimer>
 
 #include "rekka/shell/flow_field.h"
 
@@ -22,7 +24,7 @@ namespace RekkaUI {
 
 /// Paints the moving red background behind several widgets of one window. Widgets with the same
 /// corner show their part of one picture. It is drawn for the exact pixels of the screen, by a
-/// thread of its own, and gives way where the pointer moves through it. It only runs while one of
+/// thread of its own, once each time the screen shows a new picture, and gives way where the pointer moves through it. It only runs while one of
 /// the widgets can be seen, the program is in front and nothing has paused it.
 class FlowBackground : public QObject {
     Q_OBJECT
@@ -79,6 +81,8 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    using Clock = std::chrono::steady_clock;
+
     /// All that is needed to draw one widget, so that another thread can do it.
     struct Job {
         Flow::View view;
@@ -108,7 +112,10 @@ private:
     };
 
     void Watch(QWidget* surface, const Look& look, bool self_painted);
-    void Tick();
+    /// Asks for a picture each time the screen is ready for one. Runs on a thread of its own, so
+    /// that nothing the pointer or the program does changes the beat.
+    void KeepPace(std::stop_token stop);
+    void Tick(Clock::time_point now);
     void PointerAt(const QPointF& global);
     double Aspect() const;
     void ShowDrawn();
@@ -118,21 +125,20 @@ private:
     /// Draws the backdrop too if `job` has none yet.
     static QImage Draw(Job& job);
     static void ApplyEnabled(const Surface& surface);
-    double Seconds() const;
 
     QWidget* area;
     std::vector<Surface> surfaces;
-    QTimer timer;
-    QElapsedTimer clock;
     QPoint pointer; ///< on the screen, when it was last looked for
-    double elapsed = 0.0; ///< seconds before the clock was last started
-    double stirred = 0.0; ///< when `stir` was last moved on
+    Clock::time_point last; ///< when the particles were last moved on
+    bool running = false;
     bool paused = false;
     bool busy = false; ///< a picture is being drawn or waits to be shown
     Flow::Stir stir;
     Flow::Embers embers;
     QThreadPool pool;
     QFutureWatcher<std::vector<Drawn>> drawing;
+    std::atomic<bool> asked = false; ///< for a picture, and Tick() has not run yet
+    std::jthread pace;
 };
 
 } // namespace RekkaUI

@@ -20,6 +20,8 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+// After windows.h
+#include <dwmapi.h>
 #endif
 
 #include "qt_common/config/uisettings.h"
@@ -29,8 +31,8 @@
 namespace RekkaUI {
 
 namespace {
-constexpr int kFrameMs = 33;
-constexpr int kStirredFrameMs = 16; ///< follows the pointer closely
+/// Screens faster than this show each picture two or more times.
+constexpr std::chrono::microseconds kShortestFrame{10500};
 constexpr int kStripPixels = 32 * 1024;
 
 /// Qt shares larger areas out to many threads. Waking them for every frame takes several times as
@@ -69,6 +71,21 @@ bool SystemAllowsMotion() {
 #endif
 }
 
+/// Waits until the screen shows the next picture.
+void WaitForScreen() {
+#ifdef _WIN32
+    const auto before = std::chrono::steady_clock::now();
+    if (SUCCEEDED(DwmFlush())) {
+        // Without a screen it may come back at once.
+        if (std::chrono::steady_clock::now() - before < std::chrono::microseconds{200}) {
+            std::this_thread::sleep_for(std::chrono::milliseconds{2});
+        }
+        return;
+    }
+#endif
+    std::this_thread::sleep_for(std::chrono::milliseconds{16});
+}
+
 Flow::Color ToFlow(const QColor& color) {
     return {color.redF(), color.greenF(), color.blueF()};
 }
@@ -77,15 +94,13 @@ Flow::Color ToFlow(const QColor& color) {
 FlowBackground::FlowBackground(QWidget* area_) : QObject(area_), area{area_} {
     pool.setMaxThreadCount(1);
     pool.setThreadPriority(QThread::LowPriority);
-    timer.setTimerType(Qt::PreciseTimer);
-    timer.setInterval(kFrameMs);
-    connect(&timer, &QTimer::timeout, this, &FlowBackground::Tick);
     connect(&drawing, &QFutureWatcherBase::finished, this, &FlowBackground::ShowDrawn);
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
             &FlowBackground::UpdateRunning);
 }
 
 FlowBackground::~FlowBackground() {
+    pace = {};
     pool.waitForDone();
 }
 
@@ -310,8 +325,19 @@ double FlowBackground::Aspect() const {
     return static_cast<double>(area->width()) / (std::max)(1, area->height());
 }
 
-double FlowBackground::Seconds() const {
-    return elapsed + (clock.isValid() ? static_cast<double>(clock.elapsed()) / 1000.0 : 0.0);
+void FlowBackground::KeepPace(std::stop_token stop) {
+    auto shown = Clock::now();
+    while (!stop.stop_requested()) {
+        WaitForScreen();
+        const auto now = Clock::now();
+        if (now - shown < kShortestFrame) {
+            continue;
+        }
+        shown = now;
+        if (!asked.exchange(true)) {
+            QMetaObject::invokeMethod(this, [this, now] { Tick(now); }, Qt::QueuedConnection);
+        }
+    }
 }
 
 void FlowBackground::UpdateRunning() {
@@ -320,17 +346,16 @@ void FlowBackground::UpdateRunning() {
     const bool run = visible && !paused && !area->window()->isMinimized() && IsEnabled() &&
                      QGuiApplication::applicationState() == Qt::ApplicationActive &&
                      SystemAllowsMotion();
-    if (run == timer.isActive()) {
+    if (run == running) {
         return;
     }
+    running = run;
     if (run) {
-        clock.start();
-        timer.start();
+        last = Clock::now();
+        pace = std::jthread([this](std::stop_token stop) { KeepPace(stop); });
         qApp->installEventFilter(this);
     } else {
-        elapsed = Seconds();
-        clock.invalidate();
-        timer.stop();
+        pace = {};
         qApp->removeEventFilter(this);
     }
 }
@@ -339,16 +364,16 @@ void FlowBackground::PointerAt(const QPointF& global) {
     const QPointF at = area->mapFromGlobal(global);
     if (QRectF(area->rect()).contains(at)) {
         stir.MoveTo(at.x() / area->height(), at.y() / area->height());
-        timer.setInterval(kStirredFrameMs);
     } else {
         stir.Leave();
     }
 }
 
-void FlowBackground::Tick() {
+void FlowBackground::Tick(Clock::time_point now) {
+    asked = false;
     // Nothing reports every way a window can disappear, so this looks again.
     UpdateRunning();
-    if (!timer.isActive() || busy) {
+    if (!running || busy) {
         return;
     }
     // Not every movement comes as an event, and none does over another program.
@@ -356,11 +381,11 @@ void FlowBackground::Tick() {
         pointer = at;
         PointerAt(at);
     }
-    const double now = Seconds();
-    stir.Advance(now - stirred);
-    embers.Advance(now - stirred, Aspect(), stir);
-    stirred = now;
-    timer.setInterval(stir.IsMoving() ? kStirredFrameMs : kFrameMs);
+    // One that was asked for before a pause can still arrive after it.
+    const double seconds = (std::max)(0.0, std::chrono::duration<double>(now - last).count());
+    last = (std::max)(last, now);
+    stir.Advance(seconds);
+    embers.Advance(seconds, Aspect(), stir);
 
     std::vector<Drawn> jobs;
     for (const Surface& surface : surfaces) {
