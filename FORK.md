@@ -19,6 +19,11 @@ automatic profile to enable the tuned reserve, flow, pacing, shader-compile, and
 Driver Low Latency / Boost remain custom opt-ins. Open the performance monitor from the in-game
 top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV logging.
 
+## Changes in 1.3.1
+
+- With the SDL audio engine, a game no longer goes silent when the menu music ends.
+- The menu music plays on the output device that is chosen in the audio settings.
+
 ## Changes in 1.3.0
 
 - The red background is drawn at the full resolution of the screen. Its light stands still, and
