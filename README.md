@@ -74,8 +74,9 @@ The games shown are made-up examples.
 - **In-Game Top Bar:** Compact windowed-mode toolbar providing one-click Pause/Resume, Restart,
   Stop, Graphics Suite, Cheats, Game Properties, Settings, Monitor, Screenshot, Fullscreen,
   Online, and full menu access (auto-hides in fullscreen and in the Library).
-- **Moving Background:** A slow red light moves behind the library, the settings, and the loading
-  screen. It stops while a game runs or Rekka is not in front, and can be switched off.
+- **Moving Background:** Particles float over a red light behind the library, the settings, and the
+  loading screen, and the mouse pushes them around. They stop while a game runs or Rekka is not in
+  front, and can be switched off.
 - **Theme Support:** Defaults to a custom dark theme on Windows while retaining all upstream themes
   under *Settings > General > UI*.
 

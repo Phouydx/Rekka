@@ -19,6 +19,15 @@ automatic profile to enable the tuned reserve, flow, pacing, shader-compile, and
 Driver Low Latency / Boost remain custom opt-ins. Open the performance monitor from the in-game
 top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV logging.
 
+## Changes in 1.3.0
+
+- The red background is drawn at the full resolution of the screen. Its light stands still, and
+  particles float in front of it like in a fluid. The mouse pushes them around.
+- Rekka shows its window much sooner after it is started, and the loading screen comes up right
+  after a click on *Play*.
+- Switching turbo or slow speed off brings the normal speed limit back. Before, the game could stay
+  at the wrong speed.
+
 ## Changes in 1.2.1
 
 - Graphics commands are no longer misread while *Sync memory operations* is on. That could show wrong
