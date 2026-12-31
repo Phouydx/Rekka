@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <span>
@@ -34,6 +35,10 @@ namespace {
 /// Screens faster than this show each picture two or more times.
 constexpr std::chrono::microseconds kShortestFrame{10500};
 constexpr int kStripPixels = 32 * 1024;
+/// The light drifts less than a pixel in this time, so drawing it more often shows nothing new.
+constexpr double kLightStep = 1.0 / 30.0;
+/// A picture for a large screen has to be ready well before the next one is due.
+constexpr int kShares = 4;
 
 /// Qt shares larger areas out to many threads. Waking them for every frame takes several times as
 /// much processor time as painting the area in strips on this one.
@@ -50,8 +55,6 @@ void ForEachStrip(const QRect& area, qreal ratio, Function&& paint) {
 double Visible(const FlowBackground::Look& look, double y) {
     y = std::clamp(y, 0.0, 1.0);
     switch (look.fade) {
-    case FlowBackground::Fade::Bottom:
-        return look.strength * (1.0 - y);
     case FlowBackground::Fade::Band:
         return look.strength * (std::max)(0.0, 1.0 - std::abs(y - 0.5) / 0.28);
     case FlowBackground::Fade::None:
@@ -94,6 +97,8 @@ Flow::Color ToFlow(const QColor& color) {
 FlowBackground::FlowBackground(QWidget* area_) : QObject(area_), area{area_} {
     pool.setMaxThreadCount(1);
     pool.setThreadPriority(QThread::LowPriority);
+    helpers.setMaxThreadCount(kShares - 1);
+    helpers.setThreadPriority(QThread::LowPriority);
     connect(&drawing, &QFutureWatcherBase::finished, this, &FlowBackground::ShowDrawn);
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
             &FlowBackground::UpdateRunning);
@@ -102,6 +107,14 @@ FlowBackground::FlowBackground(QWidget* area_) : QObject(area_), area{area_} {
 FlowBackground::~FlowBackground() {
     pace = {};
     pool.waitForDone();
+}
+
+FlowBackground::Stop FlowBackground::Shade(double at, int percent) {
+    return {at, QColor(0x0a, 0x07, 0x08, percent * 255 / 100)};
+}
+
+FlowBackground::Look FlowBackground::SideLook() {
+    return {.washes = {{Shade(0.0, 70)}}};
 }
 
 bool FlowBackground::IsEnabled() {
@@ -166,18 +179,14 @@ FlowBackground::Job FlowBackground::MakeJob(const Surface& surface) const {
     const QWidget* const widget = surface.widget;
     const QSizeF whole = area->size();
     const QPointF origin = widget->mapTo(area, QPoint(0, 0));
-    const QWidget* const last = surface.look.corner;
-    const QPointF corner =
-        last != nullptr ? QPointF(last->mapTo(area, QPoint(last->width(), last->height())))
-                        : QPointF(whole.width(), whole.height());
-    if (widget->rect().isEmpty() || corner.x() <= 0.0 || corner.y() <= 0.0) {
+    if (widget->rect().isEmpty() || whole.isEmpty()) {
         return {};
     }
     // The picture keeps its shape, and its lower right corner is always there.
     constexpr double picture_width = Flow::kScreenWidth / Flow::kScreenHeight;
-    const double scale = 1.0 / (std::max)(corner.x() / picture_width, corner.y());
-    const double left = picture_width - corner.x() * scale;
-    const double top = 1.0 - corner.y() * scale;
+    const double scale = 1.0 / (std::max)(whole.width() / picture_width, whole.height());
+    const double left = picture_width - whole.width() * scale;
+    const double top = 1.0 - whole.height() * scale;
     const double ratio = widget->devicePixelRatioF();
     Job job{
         .view = {.width = static_cast<int>(std::ceil(widget->width() * ratio)),
@@ -190,8 +199,9 @@ FlowBackground::Job FlowBackground::MakeJob(const Surface& surface) const {
         .unit = whole.height(),
         .ratio = ratio,
         .look = surface.look,
+        .time = std::floor(light_time / kLightStep) * kLightStep,
     };
-    if (job.Fits(surface.job)) {
+    if (job.Fits(surface.job) && job.time == surface.job.time) {
         job.backdrop = surface.job.backdrop;
     }
     return job;
@@ -244,10 +254,22 @@ QImage FlowBackground::DrawBackdrop(const Job& job) {
         return {};
     }
     // Rows of 32 bit pixels have no gaps between them.
-    Flow::Render(std::span(reinterpret_cast<std::uint32_t*>(picture.bits()),
+    const std::span pixels(reinterpret_cast<std::uint32_t*>(picture.bits()),
                            static_cast<std::size_t>(job.view.width) *
-                               static_cast<std::size_t>(job.view.height)),
-                 job.view, shading);
+                               static_cast<std::size_t>(job.view.height));
+    const auto draw_share = [&](int share) {
+        Flow::RenderRows(pixels, job.view, job.time, shading, job.view.height * share / kShares,
+                         job.view.height * (share + 1) / kShares);
+    };
+    std::array<QFuture<void>, kShares - 1> others;
+    for (int i = 0; i < kShares - 1; ++i) {
+        others[static_cast<std::size_t>(i)] =
+            QtConcurrent::run(&helpers, [&draw_share, i] { draw_share(i + 1); });
+    }
+    draw_share(0);
+    for (QFuture<void>& other : others) {
+        other.waitForFinished();
+    }
     return picture;
 }
 
@@ -386,6 +408,8 @@ void FlowBackground::Tick(Clock::time_point now) {
     last = (std::max)(last, now);
     stir.Advance(seconds);
     embers.Advance(seconds, Aspect(), stir);
+    // After a pause it goes on from where it was.
+    light_time += (std::min)(seconds, 0.05);
 
     std::vector<Drawn> jobs;
     for (const Surface& surface : surfaces) {
@@ -394,7 +418,7 @@ void FlowBackground::Tick(Clock::time_point now) {
         }
     }
     busy = true;
-    drawing.setFuture(QtConcurrent::run(&pool, [jobs = std::move(jobs)]() mutable {
+    drawing.setFuture(QtConcurrent::run(&pool, [this, jobs = std::move(jobs)]() mutable {
         for (Drawn& drawn : jobs) {
             drawn.picture = Draw(drawn.job);
         }

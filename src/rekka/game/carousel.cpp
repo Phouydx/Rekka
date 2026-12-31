@@ -61,8 +61,11 @@ void GameCarousel::SetRekkaStyle(bool enabled) {
         setMouseTracking(true);
         viewport()->setAttribute(Qt::WA_Hover, true);
         setStyleSheet(QStringLiteral(
-            "QListView { background: #1c1f24; border: none; outline: none; padding: 8px 4px; }"
+            "QListView { background: transparent; border: none; outline: none; padding: 8px 4px; }"
             "QListView::item { background: transparent; border: none; }"
+            "QWidget#qt_scrollarea_vcontainer, QWidget#qt_scrollarea_hcontainer {"
+            "  background: transparent;"
+            "}"
             "QListView QScrollBar:vertical {"
             "  background: transparent; width: 8px; margin: 4px 2px 4px 0px;"
             "}"

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -57,6 +58,40 @@ GameCard::GameCard(QObject* parent) : QStyledItemDelegate{parent} {
     setObjectName("GameCard");
 }
 
+QPixmap GameCard::RoundedCover(const QPixmap& cover, int side, qreal ratio) const {
+    if (cover.isNull()) {
+        return {};
+    }
+    const QString key =
+        QStringLiteral("%1 %2 %3").arg(cover.cacheKey()).arg(side).arg(ratio);
+    if (const QPixmap* known = m_covers.object(key)) {
+        return *known;
+    }
+    auto rounded = std::make_unique<QPixmap>();
+    if (HasVisiblePixels(cover)) {
+        const int pixels = static_cast<int>(std::ceil(side * ratio));
+        *rounded = QPixmap(pixels, pixels);
+        rounded->setDevicePixelRatio(ratio);
+        rounded->fill(Qt::transparent);
+        QPainter painter(rounded.get());
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+        const QRectF target(0.0, 0.0, side, side);
+        QPainterPath clip_path;
+        clip_path.addRoundedRect(target, 12.0, 12.0);
+        painter.setClipPath(clip_path);
+        // The middle of a cover that isn't square
+        const qreal length = (std::min)(cover.width(), cover.height());
+        painter.drawPixmap(target, cover,
+                           QRectF((cover.width() - length) * 0.5, (cover.height() - length) * 0.5,
+                                  length, length));
+    }
+    const QPixmap result = *rounded;
+    const int cost = 1 + result.width() * result.height() / 256;
+    m_covers.insert(key, rounded.release(), cost);
+    return result;
+}
+
 void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
                      const QModelIndex& index) const {
     if (!index.isValid())
@@ -93,9 +128,11 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
             painter->drawRoundedRect(coverRect.adjusted(-3.0, -3.0, 3.0, 3.0), 14.0, 14.0);
         }
 
-        QPixmap cover = index.data(GameListItemPath::HighResCoverRole).value<QPixmap>();
-        if (!HasVisiblePixels(cover)) {
-            cover = index.data(Qt::DecorationRole).value<QPixmap>();
+        const qreal ratio = painter->device()->devicePixelRatioF();
+        QPixmap cover = RoundedCover(
+            index.data(GameListItemPath::HighResCoverRole).value<QPixmap>(), side, ratio);
+        if (cover.isNull()) {
+            cover = RoundedCover(index.data(Qt::DecorationRole).value<QPixmap>(), side, ratio);
         }
 
         QString title = index.data(GameListItemPath::TitleRole).toString();
@@ -103,20 +140,8 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
             title = index.data(Qt::DisplayRole).toString().split(QLatin1Char('\n')).first();
         }
 
-        painter->save();
-        QPainterPath clip_path;
-        clip_path.addRoundedRect(coverRect, 12.0, 12.0);
-        painter->setClipPath(clip_path);
-
-        if (HasVisiblePixels(cover)) {
-            QRectF src_rect(0.0, 0.0, static_cast<qreal>(cover.width()),
-                            static_cast<qreal>(cover.height()));
-            if (cover.width() != cover.height() && cover.width() > 0 && cover.height() > 0) {
-                const qreal min_dim = (std::min)(src_rect.width(), src_rect.height());
-                src_rect = QRectF((src_rect.width() - min_dim) * 0.5,
-                                  (src_rect.height() - min_dim) * 0.5, min_dim, min_dim);
-            }
-            painter->drawPixmap(coverRect, cover, src_rect);
+        if (!cover.isNull()) {
+            painter->drawPixmap(coverRect.topLeft(), cover);
         } else {
             const u64 program_id = index.data(GameListItemPath::ProgramIdRole).toULongLong();
             const u64 seed =
@@ -135,7 +160,9 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
             QLinearGradient grad(coverRect.topLeft(), coverRect.bottomRight());
             grad.setColorAt(0.0, QColor::fromRgb(top_rgb));
             grad.setColorAt(1.0, QColor::fromRgb(bottom_rgb));
-            painter->fillRect(coverRect, grad);
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(grad);
+            painter->drawRoundedRect(coverRect, 12.0, 12.0);
 
             const QString trimmed_title = title.trimmed();
             if (!trimmed_title.isEmpty()) {
@@ -147,7 +174,6 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
                 painter->drawText(coverRect, Qt::AlignCenter, trimmed_title.left(1).toUpper());
             }
         }
-        painter->restore();
 
         const int label_x = static_cast<int>(std::round(coverRect.left()));
         const int label_w = static_cast<int>(std::round(coverRect.width()));
@@ -178,7 +204,7 @@ void GameCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
         sub_font.setPixelSize(12);
         sub_font.setWeight(QFont::Normal);
         painter->setFont(sub_font);
-        painter->setPen(QColor(0x8b, 0x91, 0x9c));
+        painter->setPen(QColor(0xb9, 0xbe, 0xc8));
 
         const QFontMetrics sub_fm(sub_font);
         const QString elided_playtime = sub_fm.elidedText(playtime_text, Qt::ElideRight, label_w);

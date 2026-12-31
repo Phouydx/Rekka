@@ -140,8 +140,9 @@ public:
     explicit HeroBanner(QWidget* parent = nullptr);
     ~HeroBanner() override = default;
 
-    /// `corner` is the widget in whose lower right corner the light glows.
-    void SetFlow(FlowBackground* flow_background, const QWidget* corner);
+    /// Shows the moving background behind `page`, which this is a part of, tinted with the colors
+    /// of the selected game.
+    void SetFlow(FlowBackground* flow_background, QWidget* page);
 
     void SetGame(const QString& eyebrow, const QString& title, const QString& meta_line,
                  const QPixmap& cover, bool has_game);
@@ -176,7 +177,7 @@ private:
     QString full_title;
     QString full_meta;
     FlowBackground* flow = nullptr;
-    const QWidget* flow_corner = nullptr;
+    QWidget* flow_page = nullptr;
     bool has_cover_colors = false;
     QColor ambient_mid;
     QColor ambient_right;

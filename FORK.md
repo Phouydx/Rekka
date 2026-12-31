@@ -19,6 +19,12 @@ automatic profile to enable the tuned reserve, flow, pacing, shader-compile, and
 Driver Low Latency / Boost remain custom opt-ins. Open the performance monitor from the in-game
 top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV logging.
 
+## Changes in 1.3.3
+
+- The library has one moving background behind all of it. Before, the header and the list below it
+  each showed their own, with a cut between them.
+- The red streaks drift slowly by themselves. Only the particles follow the mouse.
+
 ## Changes in 1.3.1
 
 - With the SDL audio engine, a game no longer goes silent when the menu music ends.

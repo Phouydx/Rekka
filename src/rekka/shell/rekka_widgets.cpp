@@ -867,7 +867,7 @@ void HeroBanner::SetGame(const QString& eyebrow, const QString& title, const QSt
     ambient_right = right;
     has_cover_colors = !cover.isNull();
     if (flow != nullptr) {
-        flow->SetLook(this, FlowLook());
+        flow->SetLook(flow_page, FlowLook());
     }
     update();
 }
@@ -900,20 +900,16 @@ void HeroBanner::SetModsMuted(bool muted_state, const QString& tooltip) {
     mods_button->update();
 }
 
-void HeroBanner::SetFlow(FlowBackground* flow_background, const QWidget* corner) {
+void HeroBanner::SetFlow(FlowBackground* flow_background, QWidget* page) {
     flow = flow_background;
-    flow_corner = corner;
-    flow->AttachSelfPainted(this, FlowLook());
+    flow_page = page;
+    flow->Attach(flow_page, FlowLook());
 }
 
 FlowBackground::Look HeroBanner::FlowLook() const {
-    // Keeps the texts on the left easy to read.
-    const auto shade = [](double at, int percent) {
-        return FlowBackground::Stop{at, QColor(0x0a, 0x07, 0x08, percent * 255 / 100)};
-    };
+    const auto shade = &FlowBackground::Shade;
     FlowBackground::Look look{
         .base = kHeroBase,
-        .corner = flow_corner,
         .washes = {{shade(0.0, 70), shade(0.33, 48), shade(0.67, 12), shade(1.0, 18)}}};
     if (has_cover_colors) {
         // Over the moving background the colors of the cover are only a tint.
@@ -929,26 +925,25 @@ FlowBackground::Look HeroBanner::FlowLook() const {
 void HeroBanner::paintEvent(QPaintEvent* event) {
     Q_UNUSED(event);
 
+    if (flow != nullptr && FlowBackground::IsEnabled()) {
+        return; // the page shows it
+    }
+
     QPainter painter(this);
     const QRect r = rect();
-
-    if (flow != nullptr && FlowBackground::IsEnabled()) {
-        flow->Paint(painter, this);
-    } else {
-        painter.fillRect(r, kHeroBase);
-        if (r.width() > 0 && r.height() > 0) {
-            QLinearGradient wash(0.0, 0.0, static_cast<qreal>(r.width()), 0.0);
-            const QColor transparent_mid(ambient_mid.red(), ambient_mid.green(),
-                                         ambient_mid.blue(), 0);
-            const QColor mid_stop(ambient_mid.red(), ambient_mid.green(), ambient_mid.blue(), 145);
-            const QColor right_stop(ambient_right.red(), ambient_right.green(),
-                                    ambient_right.blue(), 215);
-            wash.setColorAt(0.0, transparent_mid);
-            wash.setColorAt(0.30, transparent_mid);
-            wash.setColorAt(0.64, mid_stop);
-            wash.setColorAt(1.0, right_stop);
-            painter.fillRect(r, wash);
-        }
+    painter.fillRect(r, kHeroBase);
+    if (r.width() > 0 && r.height() > 0) {
+        QLinearGradient wash(0.0, 0.0, static_cast<qreal>(r.width()), 0.0);
+        const QColor transparent_mid(ambient_mid.red(), ambient_mid.green(), ambient_mid.blue(),
+                                     0);
+        const QColor mid_stop(ambient_mid.red(), ambient_mid.green(), ambient_mid.blue(), 145);
+        const QColor right_stop(ambient_right.red(), ambient_right.green(), ambient_right.blue(),
+                                215);
+        wash.setColorAt(0.0, transparent_mid);
+        wash.setColorAt(0.30, transparent_mid);
+        wash.setColorAt(0.64, mid_stop);
+        wash.setColorAt(1.0, right_stop);
+        painter.fillRect(r, wash);
     }
     painter.fillRect(QRect(0, r.height() - 1, r.width(), 1), QColor(0x22, 0x25, 0x2c));
 }
@@ -1102,7 +1097,7 @@ EmptyLibraryWidget::EmptyLibraryWidget(QWidget* parent) : QWidget(parent) {
 
     setStyleSheet(QStringLiteral(
         "QWidget#RekkaEmptyLibrary {"
-        "    background-color: #1c1f24;"
+        "    background: transparent;"
         "    border: none;"
         "}"
         "QLabel#RekkaEmptyIcon,"
@@ -1115,7 +1110,7 @@ EmptyLibraryWidget::EmptyLibraryWidget(QWidget* parent) : QWidget(parent) {
         "    color: #ffffff;"
         "}"
         "QLabel#RekkaEmptySubtitle {"
-        "    color: #8b919c;"
+        "    color: #b9bec8;"
         "}"
         "QPushButton#RekkaAddFolderButton {"
         "    background-color: #c81515;"

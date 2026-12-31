@@ -6,8 +6,8 @@
 // .rc file. tools/fork/build-launcher.ps1 reads the numbers and the copyright text from here too.
 // The name must end in .rc: resource compilers skip everything but #define lines in .h files.
 
-#define REKKA_VERSION_NUMBERS 1,3,1,0
-#define REKKA_VERSION_TEXT "1.3.1.0"
+#define REKKA_VERSION_NUMBERS 1,3,3,0
+#define REKKA_VERSION_TEXT "1.3.3.0"
 #define REKKA_COPYRIGHT "GPL-3.0-or-later. Based on Eden by the Eden Emulator Project and yuzu by the yuzu Emulator Project."
 
 VS_VERSION_INFO VERSIONINFO

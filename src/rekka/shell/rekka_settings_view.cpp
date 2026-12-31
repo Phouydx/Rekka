@@ -225,8 +225,7 @@ SettingsView::SettingsView(Core::System& system_, HotkeyRegistry& registry_,
 SettingsView::~SettingsView() = default;
 
 void SettingsView::SetFlow(FlowBackground* flow) {
-    flow->Attach(nav_column,
-                 {.base = QColor(0x16, 0x18, 0x1c), .strength = 0.55, .corner = nav_column});
+    flow->Attach(nav_column, FlowBackground::SideLook());
     // The pages stay still: they are for reading, and drawing them again and again is slow.
 }
 

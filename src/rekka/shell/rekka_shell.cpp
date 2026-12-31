@@ -56,15 +56,9 @@ RekkaShell::RekkaShell(Core::System& system, HotkeyRegistry& registry,
 
     ApplyShellStyle();
 
-    const QColor page(0x1c, 0x1f, 0x24);
     flow = new FlowBackground(this);
-    hero_banner->SetFlow(flow, library_bar);
-    flow->Attach(nav_rail, {.base = QColor(0x11, 0x13, 0x16), .strength = 0.45});
-    flow->Attach(library_bar, {.base = page,
-                               .strength = 0.7,
-                               .fade = FlowBackground::Fade::Bottom,
-                               .corner = library_bar});
-    flow->Attach(empty_library_widget, {.base = page, .strength = 0.8});
+    flow->Attach(nav_rail, FlowBackground::SideLook());
+    hero_banner->SetFlow(flow, library_page);
     settings_view->SetFlow(flow);
     connect(settings_view, &SettingsView::SettingsApplied, flow, &FlowBackground::Refresh);
 
@@ -291,17 +285,21 @@ void RekkaShell::ApplyShellStyle() {
         "    background: transparent;"
         "    border: none;"
         "}"
-        "QStackedWidget#RekkaContentStack,"
-        "QStackedWidget#RekkaLibraryBodyStack {"
+        "QStackedWidget#RekkaContentStack {"
         "    background-color: #1c1f24;"
         "    border: none;"
         "    border-radius: 0px;"
         "}"
-        "QWidget#RekkaLibraryPage,"
+        "QWidget#RekkaLibraryPage {"
+        "    background-color: #1c1f24;"
+        "    border: none;"
+        "}"
+        // The background of the page goes on behind these.
+        "QStackedWidget#RekkaLibraryBodyStack,"
         "QWidget#RekkaLibraryBar,"
         "QWidget#RekkaLibraryBody,"
         "QWidget#RekkaLibraryHost {"
-        "    background-color: #1c1f24;"
+        "    background: transparent;"
         "    border: none;"
         "}"
         "QLabel#RekkaLibraryTitle {"

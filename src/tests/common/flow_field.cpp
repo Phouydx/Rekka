@@ -13,9 +13,9 @@ constexpr double Frame = 1.0 / 60.0;
 constexpr int Width = 160;
 constexpr int Height = 90;
 
-std::vector<std::uint32_t> Draw() {
+std::vector<std::uint32_t> Draw(double time = 0.0) {
     std::vector<std::uint32_t> pixels(Width * Height);
-    RekkaUI::Flow::Render(pixels, Width, Height);
+    RekkaUI::Flow::Render(pixels, Width, Height, time);
     return pixels;
 }
 
@@ -31,6 +31,39 @@ int LargestChange(const std::vector<std::uint32_t>& a, const std::vector<std::ui
     return largest;
 }
 } // namespace
+
+TEST_CASE("Flow background drifts slowly and never jumps", "[common]") {
+    for (const double start : {0.0, 100.0, 5000.0, 200000.0}) {
+        for (int i = 0; i < 30; ++i) {
+            const double time = start + i / 30.0;
+            REQUIRE(LargestChange(Draw(time), Draw(time + 1.0 / 30.0)) <= 30);
+        }
+        // It does move, everywhere from one side to the other.
+        const auto now = Draw(start);
+        const auto later = Draw(start + 4.0);
+        for (int part = 0; part < 4; ++part) {
+            int moved = 0;
+            for (int i = 0; i < Width * Height; ++i) {
+                if (i % Width / (Width / 4) == part) {
+                    moved += LargestChange({now[i]}, {later[i]}) > 8;
+                }
+            }
+            REQUIRE(moved > Width * Height / 4 / 20);
+        }
+    }
+}
+
+TEST_CASE("Flow background rows are the same whoever draws them", "[common]") {
+    constexpr int Large = 1080;
+    const RekkaUI::Flow::View view{.width = 700, .height = 500, .step = 1.0 / Large};
+    std::vector<std::uint32_t> whole(700 * 500);
+    auto shared = whole;
+    RekkaUI::Flow::Render(whole, view, 3.0);
+    for (const auto [first, end] : {std::pair{333, 500}, {0, 125}, {125, 333}}) {
+        RekkaUI::Flow::RenderRows(shared, view, 3.0, {}, first, end);
+    }
+    REQUIRE(shared == whole);
+}
 
 TEST_CASE("Flow background is red and leaves room for text", "[common]") {
     std::size_t red = 0;
@@ -51,8 +84,8 @@ TEST_CASE("Flow background is red and leaves room for text", "[common]") {
 
 TEST_CASE("Flow background does not write into a picture that is too small", "[common]") {
     std::vector<std::uint32_t> pixels(10, 7);
-    RekkaUI::Flow::Render(pixels, Width, Height);
-    RekkaUI::Flow::Render(pixels, 0, 0);
+    RekkaUI::Flow::Render(pixels, Width, Height, 0.0);
+    RekkaUI::Flow::Render(pixels, 0, 0, 0.0);
     REQUIRE(pixels == std::vector<std::uint32_t>(10, 7));
 }
 
@@ -132,7 +165,7 @@ TEST_CASE("Flow background particles stay inside their picture", "[common]") {
 TEST_CASE("Flow background is the same picture at every size", "[common]") {
     constexpr int Times = 8;
     std::vector<std::uint32_t> large(Width * Times * Height * Times);
-    RekkaUI::Flow::Render(large, Width * Times, Height * Times);
+    RekkaUI::Flow::Render(large, Width * Times, Height * Times, 0.0);
     const auto small = Draw();
     for (int y = 0; y < Height; ++y) {
         for (int x = 0; x < Width; ++x) {
@@ -153,12 +186,12 @@ TEST_CASE("Flow background draws a part as it is in the whole picture", "[common
     constexpr int Large = 1080;
     constexpr int Wide = 1920;
     std::vector<std::uint32_t> whole(Wide * Large);
-    RekkaUI::Flow::Render(whole, Wide, Large);
+    RekkaUI::Flow::Render(whole, Wide, Large, 0.0);
     const RekkaUI::Flow::View view{
         .width = 300, .height = 200, .left = 1201.0 / Large, .top = 533.0 / Large,
         .step = 1.0 / Large};
     std::vector<std::uint32_t> part(300 * 200);
-    RekkaUI::Flow::Render(part, view);
+    RekkaUI::Flow::Render(part, view, 0.0);
     int largest = 0;
     for (int y = 0; y < 200; ++y) {
         for (int x = 0; x < 300; ++x) {
@@ -176,7 +209,7 @@ TEST_CASE("Flow background shading covers the light", "[common]") {
     Shading shading{.columns = Tint(Width), .rows = Tint(Height)};
     shading.rows.Cover(5, {0.2f, 0.4f, 0.6f}, 1.0f);
     shading.columns.Cover(7, {1.0f, 1.0f, 1.0f}, 1.0f);
-    Render(pixels, view, shading);
+    Render(pixels, view, 0.0, shading);
     const auto plain = Draw();
     REQUIRE(LargestChange({pixels[5 * Width + 3]}, {0xff336699u}) <= 1);
     // Columns come after the rows.

@@ -11,9 +11,9 @@
 #include <utility>
 #include <vector>
 
-/// The red background, as plain math without Qt. Behind is a picture that stands still: a glow from
-/// below on the right, folded like silk, and threads of light that cross it. In front of it float
-/// particles, which the pointer pushes around.
+/// The red background, as plain math without Qt. Behind is light that drifts slowly by itself: a
+/// glow from below on the right, folded like silk, and threads that cross it. In front of it float
+/// particles, which the pointer pushes around. The pointer changes nothing about the light.
 namespace RekkaUI::Flow {
 
 struct Color {
@@ -21,7 +21,8 @@ struct Color {
 };
 
 // The look in one place.
-constexpr double kMoment = 54.0;    ///< where the folds and threads stand; any number works
+constexpr double kStart = 54.0;     ///< where the folds and threads begin; any number works
+constexpr double kSpeed = 0.5;      ///< of the light, 2 is twice as fast
 constexpr float kBrightness = 1.0f; ///< of the light, the dark ground stays
 constexpr Color kGround{0.0392f, 0.0275f, 0.0314f};
 constexpr Color kDeep{0.6200f, 0.0916f, 0.0722f};
@@ -334,9 +335,11 @@ inline bool HasNoThread(float from, float change) {
 }
 } // namespace Detail
 
-/// Draws the light into a picture (0xffRRGGBB, one row after the other).
-inline void Render(std::span<std::uint32_t> pixels, const View& view,
-                   const Shading& shading = {}) {
+/// Draws the light `time` seconds after the start into a picture (0xffRRGGBB, one row after the
+/// other), from the row `first` to the one before `end`. Rows come out the same whichever others are
+/// drawn with them, so several threads can share a picture.
+inline void RenderRows(std::span<std::uint32_t> pixels, const View& view, double time,
+                       const Shading& shading, int first, int end) {
     using namespace Detail;
     const int width = view.width;
     const int height = view.height;
@@ -344,7 +347,7 @@ inline void Render(std::span<std::uint32_t> pixels, const View& view,
         pixels.size() < static_cast<std::size_t>(width) * static_cast<std::size_t>(height)) {
         return;
     }
-    const Moment moment(kMoment);
+    const Moment moment(kStart + time * kSpeed);
 
     // The slow part is worked out for every `cell`th pixel, at least 67 times over the height of
     // the picture, and what is between is a straight line. A multiple of 8 suits the processor.
@@ -376,7 +379,7 @@ inline void Render(std::span<std::uint32_t> pixels, const View& view,
     const Tint& columns = shading.columns.keep.empty() ? plain_columns : shading.columns;
     const Tint& rows = shading.rows.keep.empty() ? plain_rows : shading.rows;
 
-    for (int y = 0; y < height; ++y) {
+    for (int y = (std::max)(first, 0); y < (std::min)(end, height); ++y) {
         const auto at = static_cast<std::size_t>(y);
         const bool lit = rows.keep[at] > 0.0f;
         if (lit) {
@@ -429,9 +432,16 @@ inline void Render(std::span<std::uint32_t> pixels, const View& view,
     }
 }
 
+/// Draws all rows.
+inline void Render(std::span<std::uint32_t> pixels, const View& view, double time,
+                   const Shading& shading = {}) {
+    RenderRows(pixels, view, time, shading, 0, view.height);
+}
+
 /// Draws all of the picture.
-inline void Render(std::span<std::uint32_t> pixels, int width, int height) {
-    Render(pixels, {.width = width, .height = height, .step = height > 0 ? 1.0 / height : 0.0});
+inline void Render(std::span<std::uint32_t> pixels, int width, int height, double time) {
+    Render(pixels, {.width = width, .height = height, .step = height > 0 ? 1.0 / height : 0.0},
+           time);
 }
 
 /// A particle that floats in the light. The unit is the height of the window.

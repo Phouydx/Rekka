@@ -22,18 +22,18 @@ class QWidget;
 
 namespace RekkaUI {
 
-/// Paints the moving red background behind several widgets of one window. Widgets with the same
-/// corner show their part of one picture. It is drawn for the exact pixels of the screen, by a
-/// thread of its own, once each time the screen shows a new picture, and gives way where the pointer moves through it. It only runs while one of
-/// the widgets can be seen, the program is in front and nothing has paused it.
+/// Paints the moving red background of one window. Each attached widget shows its part of the same
+/// picture, so it goes on from one to the next without a cut. It is drawn for the exact pixels of
+/// the screen, by threads of its own, once each time the screen shows a new picture. The light
+/// drifts by itself; only the particles give way to the pointer. It only runs while one of the
+/// widgets can be seen, the program is in front and nothing has paused it.
 class FlowBackground : public QObject {
     Q_OBJECT
 
 public:
     enum class Fade {
         None,
-        Bottom, ///< blends into the base color at the lower edge
-        Band,   ///< only visible in the middle, the upper and lower edge are the base color
+        Band, ///< only visible in the middle, the upper and lower edge are the base color
     };
 
     struct Stop {
@@ -46,13 +46,16 @@ public:
         QColor base;           ///< what the background fades to
         double strength = 1.0; ///< 0-1
         Fade fade = Fade::None;
-        /// The picture covers the area up to the lower right corner of this widget, where its glow
-        /// is. Without one it covers all of the area.
-        const QWidget* corner = nullptr;
         /// Painted over the light from left to right, one after the other.
         std::vector<std::vector<Stop>> washes{};
         bool operator==(const Look&) const = default;
     };
+
+    /// Keeps texts on the left of a window easy to read.
+    static Stop Shade(double at, int percent);
+
+    /// For columns at the left edge, as dark as the page next to them begins.
+    static Look SideLook();
 
     /// `area` is the widget the picture is stretched over.
     explicit FlowBackground(QWidget* area);
@@ -91,9 +94,10 @@ private:
         double unit = 1.0;   ///< height of the window
         double ratio = 1.0;  ///< pixels of the screen for each one of the widget
         Look look;
-        QImage backdrop{}; ///< the light, which stands still, so it is drawn once
+        double time = 0.0; ///< of the light, in seconds
+        QImage backdrop{}; ///< the light, which is used again until `time` changes
 
-        /// Whether a picture drawn for `other` fits here.
+        /// Whether a picture drawn for `other` fits here, at whatever time.
         bool Fits(const Job& other) const;
     };
 
@@ -121,9 +125,9 @@ private:
     void ShowDrawn();
     void UpdateRunning();
     Job MakeJob(const Surface& surface) const;
-    static QImage DrawBackdrop(const Job& job);
+    QImage DrawBackdrop(const Job& job);
     /// Draws the backdrop too if `job` has none yet.
-    static QImage Draw(Job& job);
+    QImage Draw(Job& job);
     static void ApplyEnabled(const Surface& surface);
 
     QWidget* area;
@@ -135,7 +139,9 @@ private:
     bool busy = false; ///< a picture is being drawn or waits to be shown
     Flow::Stir stir;
     Flow::Embers embers;
+    double light_time = 0.0; ///< how long the light has drifted, in seconds
     QThreadPool pool;
+    QThreadPool helpers; ///< share the light with the thread of `pool`
     QFutureWatcher<std::vector<Drawn>> drawing;
     std::atomic<bool> asked = false; ///< for a picture, and Tick() has not run yet
     std::jthread pace;

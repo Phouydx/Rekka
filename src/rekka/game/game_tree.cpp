@@ -96,7 +96,7 @@ void GameTree::SetRekkaStyle(bool enabled) {
     setMouseTracking(true);
     setStyleSheet(QStringLiteral(
         "QTreeView {"
-        "  background: #1c1f24; border: none; outline: none; color: #f0f2f5;"
+        "  background: transparent; border: none; outline: none; color: #f0f2f5;"
         "  font-size: 13px; show-decoration-selected: 1;"
         "}"
         "QTreeView::item {"
@@ -117,6 +117,9 @@ void GameTree::SetRekkaStyle(bool enabled) {
         "  padding: 9px 12px; border: none; border-bottom: 1px solid #262a33;"
         "}"
         "QHeaderView::section:hover { color: #f0f2f5; }"
+        "QWidget#qt_scrollarea_vcontainer, QWidget#qt_scrollarea_hcontainer {"
+        "  background: transparent;"
+        "}"
         "QTreeView QScrollBar:vertical {"
         "  background: transparent; width: 8px; margin: 4px 2px 4px 0px;"
         "}"
