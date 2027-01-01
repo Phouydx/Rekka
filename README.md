@@ -74,9 +74,11 @@ The games shown are made-up examples.
 - **In-Game Top Bar:** Compact windowed-mode toolbar providing one-click Pause/Resume, Restart,
   Stop, Graphics Suite, Cheats, Game Properties, Settings, Monitor, Screenshot, Fullscreen,
   Online, and full menu access (auto-hides in fullscreen and in the Library).
-- **Moving Background:** Red light drifts slowly behind the library, the settings, and the loading
-  screen, and the mouse pushes the particles in it around. It stops while a game runs or Rekka is not in
-  front, and can be switched off.
+- **Moving Background:** One red light drifts slowly behind the whole library, the settings menu, and
+  the loading screen, and the mouse pushes the particles in it around. It stops while a game runs or
+  Rekka is not in front, and can be switched off.
+- **Menu Music:** An original tune plays in the menus and ends when a game starts. It can be switched
+  off next to the moving background, under *Settings > Rekka app > UI & Game List*.
 - **Theme Support:** Defaults to a custom dark theme on Windows while retaining all upstream themes
   under *Settings > General > UI*.
 
@@ -170,7 +172,7 @@ Download the latest Windows release from the
 
 | File | What it is |
 | --- | --- |
-| `Rekka-v*-windows-x64.7z` | Single-file Windows x64 emulator package (`Rekka.exe` + docs/license). Extract and run `Rekka.exe`. |
+| `Rekka.exe` | The whole emulator in one file, for all supported processors. Nothing to extract or install. |
 
 ## Requirements
 
@@ -181,7 +183,8 @@ Download the latest Windows release from the
 
 ## Installation
 
-1. Extract the release archive into a clean, writable folder.
+1. Put `Rekka.exe` into a folder of its own that you can write to. To update, replace the old
+   `Rekka.exe` there.
 2. Run `Rekka.exe`. On first launch it unpacks the fastest CPU core for your machine into
    `.rekka-bin` (once, a few seconds) and starts Rekka. Subsequent launches start immediately.
 3. Existing keys, firmware, saves, mods, and shader caches in `%APPDATA%\eden` are picked up
@@ -194,10 +197,10 @@ Leave *CPU Optimization* on **Auto** unless benchmarking.
 ### Windows SmartScreen Notice
 
 Because release builds are not code-signed, Windows SmartScreen may display *"Windows protected your
-PC"* on first launch. Verify your archive's SHA-256 hash in PowerShell before running:
+PC"* on first launch. Verify the file's SHA-256 hash in PowerShell before running:
 
 ```powershell
-Get-FileHash .\Rekka-*.7z -Algorithm SHA256
+Get-FileHash .\Rekka.exe -Algorithm SHA256
 ```
 
 Compare the hash with the release notes, then choose *More info > Run anyway*. Only download Rekka
@@ -233,3 +236,5 @@ CPU/GPU model, graphics driver version, and log file (`user\log\rekka_log.txt` o
 GPL-3.0-or-later. See [LICENSE.txt](LICENSE.txt) and [LICENSES/](LICENSES/).
 Rekka is based on [Eden](https://git.eden-emu.dev/eden-emu/eden); full credit for the core
 emulator goes to the Eden, Sudachi, and yuzu developers.
+
+The menu tune is an original work by [Phouydx](https://github.com/Phouydx).

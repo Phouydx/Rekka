@@ -24,9 +24,7 @@ top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV l
 - The library has one moving background behind all of it. Before, the header and the list below it
   each showed their own, with a cut between them.
 - The red streaks drift slowly by themselves. Only the particles follow the mouse.
-
-## Changes in 1.3.1
-
+- Small texts under the game covers are lighter.
 - With the SDL audio engine, a game no longer goes silent when the menu music ends.
 - The menu music plays on the output device that is chosen in the audio settings.
 
@@ -34,6 +32,7 @@ top bar or the *View* menu for real-time graphs, bottleneck breakdowns, or CSV l
 
 - The red background is drawn at the full resolution of the screen. Its light stands still, and
   particles float in front of it like in a fluid. The mouse pushes them around.
+- A tune plays in the menus. *Settings > Rekka app > UI & Game List > Menu Music* switches it off.
 - Rekka shows its window much sooner after it is started, and the loading screen comes up right
   after a click on *Play*.
 - Switching turbo or slow speed off brings the normal speed limit back. Before, the game could stay
@@ -234,3 +233,6 @@ GPL-3.0-or-later (see [LICENSE.txt](LICENSE.txt) and [LICENSES/](LICENSES/)). Re
 [Eden](https://git.eden-emu.dev/eden-emu/eden); full credit for the core emulator belongs to
 the Eden, Sudachi, and yuzu developers. Please report Rekka issues on
 [Phouydx/Rekka](https://github.com/Phouydx/Rekka/issues).
+
+The menu tune (`dist/sounds/redline-menu.wav`) is an original work by
+[Phouydx](https://github.com/Phouydx).
