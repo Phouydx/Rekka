@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<!--
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rekka — Nintendo Switch Emulator for Windows</title>
+<meta name="description" content="Rekka is a free Nintendo Switch emulator for Windows x64 with dynamic frame generation, AI upscaling, an integrated graphics suite, and stable 4K 60 FPS gameplay. Based on Eden.">
+<link rel="canonical" href="https://phouydx.github.io/Rekka/">
+<link rel="icon" href="images/rekka.ico" type="image/x-icon">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rekka — Nintendo Switch Emulator for Windows">
+<meta property="og:description" content="Free Windows x64 Switch emulator with dynamic frame generation, AI upscaling, an integrated graphics suite, and stable 4K 60 FPS gameplay.">
+<meta property="og:url" content="https://phouydx.github.io/Rekka/">
+<meta property="og:image" content="https://phouydx.github.io/Rekka/images/library.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rekka — Nintendo Switch Emulator for Windows">
+<meta name="twitter:description" content="Free Windows x64 Switch emulator with dynamic frame generation, AI upscaling, and stable 4K 60 FPS gameplay.">
+<meta name="twitter:image" content="https://phouydx.github.io/Rekka/images/library.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Rekka",
+  "alternateName": "Rekka emulator",
+  "description": "A Windows x64 Nintendo Switch emulator based on Eden, featuring dynamic frame generation, AI upscaling, an integrated graphics suite, multi-core Vulkan command recording, and two PGO-optimized CPU cores in a single executable.",
+  "operatingSystem": "Windows 10, Windows 11 (64-bit)",
+  "applicationCategory": "GameApplication",
+  "downloadUrl": "https://github.com/Phouydx/Rekka/releases/latest",
+  "url": "https://phouydx.github.io/Rekka/",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Phouydx",
+    "url": "https://github.com/Phouydx"
+  },
+  "softwareRequirements": "Vulkan-capable GPU, x86-64-v3 CPU (AVX2) or better",
+  "fileSize": "63MB"
+}
+</script>
+<style>
+  :root {
+    --bg: #131316;
+    --panel: #1b1b20;
+    --panel2: #212128;
+    --line: #2c2c34;
+    --text: #e8e6e3;
+    --muted: #9a97a0;
+    --red: #e04536;
+    --red-dim: #a93226;
+    --amber: #e0a458;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.65 "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+
+  header.site {
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #17171b, #131316);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .nav { display: flex; align-items: center; gap: 14px; height: 60px; }
+  .nav img.mark { width: 30px; height: 30px; }
+  .nav .name { font-weight: 600; font-size: 18px; letter-spacing: .02em; }
+  .nav .spacer { flex: 1; }
+  .nav a { color: var(--muted); text-decoration: none; font-size: 14px; margin-left: 22px; }
+  .nav a:hover { color: var(--text); }
+  .nav a.cta {
+    color: #fff; background: var(--red-dim); padding: 7px 16px; border-radius: 6px;
+    font-weight: 600; margin-left: 22px;
+  }
+  .nav a.cta:hover { background: var(--red); }
+
+  .hero { padding: 84px 0 56px; text-align: center; }
+  .hero img.logo { width: 110px; height: 110px; margin-bottom: 18px; }
+  .hero h1 { font-size: 44px; font-weight: 700; letter-spacing: .01em; }
+  .hero .tag {
+    color: var(--muted); font-size: 19px; max-width: 720px; margin: 14px auto 0;
+  }
+  .hero .tag b { color: var(--text); font-weight: 600; }
+  .hero .actions { margin-top: 30px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-block; padding: 12px 26px; border-radius: 8px; text-decoration: none;
+    font-weight: 600; font-size: 15px;
+  }
+  .btn.primary { background: var(--red); color: #fff; }
+  .btn.primary:hover { background: #f05243; }
+  .btn.ghost { border: 1px solid var(--line); color: var(--text); background: var(--panel); }
+  .btn.ghost:hover { border-color: var(--muted); }
+  .hero .note { margin-top: 18px; color: var(--muted); font-size: 13px; }
+
+  section { padding: 54px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 26px; font-weight: 650; margin-bottom: 8px; }
+  h2 + p.sub { color: var(--muted); margin-bottom: 26px; max-width: 700px; }
+
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .shots figure { margin: 0; }
+  .shots img {
+    width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block;
+    background: var(--panel);
+  }
+  .shots figcaption { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px;
+  }
+  .card h3 { font-size: 16.5px; font-weight: 650; margin-bottom: 6px; }
+  .card h3 .dot { color: var(--red); margin-right: 8px; }
+  .card p { color: var(--muted); font-size: 14.5px; }
+
+  .steps { counter-reset: s; }
+  .step { display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .step:last-child { border-bottom: none; }
+  .step::before {
+    counter-increment: s; content: counter(s);
+    flex: 0 0 30px; height: 30px; border-radius: 50%;
+    background: var(--panel2); border: 1px solid var(--line);
+    color: var(--amber); font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; justify-content: center; margin-top: 2px;
+  }
+  .step div { flex: 1; }
+  .step b { font-weight: 600; }
+  .step p { color: var(--muted); font-size: 14.5px; margin-top: 2px; }
+  code {
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 4px;
+    padding: 1px 6px; font-size: 13px; font-family: Consolas, monospace;
+  }
+
+  table.req { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  table.req td { padding: 10px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.req td:first-child { color: var(--muted); width: 180px; font-weight: 600; }
+
+  footer.site {
+    border-top: 1px solid var(--line); padding: 30px 0 44px; color: var(--muted); font-size: 13.5px;
+  }
+  footer.site a { color: var(--muted); }
+  footer.site a:hover { color: var(--text); }
+  footer .cols { display: flex; gap: 40px; flex-wrap: wrap; margin-bottom: 16px; }
+  footer .col b { color: var(--text); display: block; margin-bottom: 6px; font-size: 13.5px; }
+  footer .col a { display: block; text-decoration: none; padding: 2px 0; }
+
+  @media (max-width: 720px) {
+    .hero h1 { font-size: 32px; }
+    .shots { grid-template-columns: 1fr; }
+    .nav a:not(.cta) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap nav">
+    <img class="mark" src="images/rekka.ico" alt="Rekka icon">
+    <span class="name">Rekka</span>
+    <span class="spacer"></span>
+    <a href="#features">Features</a>
+    <a href="#screenshots">Screenshots</a>
+    <a href="#install">Install</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://github.com/Phouydx/Rekka">GitHub</a>
+    <a class="cta" href="https://github.com/Phouydx/Rekka/releases/latest">Download</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section class="hero" style="border-top:none">
+    <img class="logo" src="images/rekka.ico" alt="Rekka — the Japanese character for fire, drawn as red flames">
+    <h1>Rekka</h1>
+    <p class="tag">
+      A free <b>Nintendo Switch emulator for Windows</b> x64 — based on Eden — with
+      <b>dynamic frame generation</b>, AI upscaling, an integrated graphics suite, and
+      two PGO-optimized CPU cores in one executable.
+    </p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Phouydx/Rekka/releases/latest">Download for Windows</a>
+      <a class="btn ghost" href="https://github.com/Phouydx/Rekka">View on GitHub</a>
+    </div>
+    <p class="note">Windows 10/11 64-bit &middot; Vulkan GPU &middot; single-file portable build &middot; GPL-3.0 open source</p>
+  </section>
+
+  <section id="screenshots">
+    <h2>Screenshots</h2>
+    <p class="sub">The redesigned native interface: dark charcoal and red, built for a desktop emulator instead of a console menu. Games shown are made-up examples.</p>
+    <div class="shots">
+      <figure>
+        <img src="images/library.png" alt="Rekka game library with cover view and the last played game at the top" loading="lazy">
+        <figcaption>Game library — cover and list views, hero banner, left navigation rail.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/settings.png" alt="Rekka performance settings screen" loading="lazy">
+        <figcaption>Native settings — performance, CPU cores, memory layout, frame pacing.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/graphics-suite.png" alt="Rekka graphics suite panel with frame generation switched on" loading="lazy">
+        <figcaption>Graphics Suite — frame generation, upscaling and post-processing with live tweaking.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/game-bar.png" alt="A game starting in Rekka with the in-game bar at the top" loading="lazy">
+        <figcaption>In-game top bar — pause, cheats, graphics, monitor and screenshot one click away.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="features">
+    <h2>Features</h2>
+    <p class="sub">Focused on high-resolution graphical fidelity, stable 1% and 0.1% frame-time lows, and a cohesive native desktop experience across the Nintendo Switch library.</p>
+    <div class="grid">
+
+      <div class="card">
+        <h3><span class="dot">&#9679;</span>Dynamic Frame Generation</h3>
+        <p>Optical-flow frame generation in Vulkan produces intermediate frames with a configurable
+        dynamic target of 30–360 FPS or 2x/3x/4x multiplier caps, automatic scene-change detection,
+        and even pacing for non-divisor frame rates. An on-screen counter shows real vs. generated
+        frames, and HUD layers stay sharp through the interface-preservation path.</p>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot">&#9679;</span>Integrated Graphics Suite</h3>
+        <p>A built-in ReShade-compatible post-processing pipeline with preset management and real-time
+        tweaking: ray tracing, ambient occlusion, bloom, color grading, sharpening and AI upscaling —
+        no external injector needed. Stable 4K scene capture keeps alternating depth formats resident
+        without mid-gameplay reallocation stalls.</p>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot">&#9679;</span>Performance &amp; Frame Pacing</h3>
+        <p>Multi-core Vulkan command recording spreads command-buffer work across dedicated threads on
+        8+ thread CPUs. Selective GPU synchronization fires barriers only when needed, NVIDIA Reflex
+        driver pacing is supported, and the Vulkan frame lifecycle is hardened against shutdown races.</p>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot">&#9679;</span>Large Textures, Shadows &amp; Memory</h3>
+        <p>True 10 GB and 12 GB DRAM layouts for heavy mods, 64-bit texture-cache math that survives
+        8192+ shadow resolutions, upscaling clamped to GPU limits, and protection against premature
+        eviction of recently drawn targets — the fixes high-resolution texture packs need.</p>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot">&#9679;</span>Mods, Cheats &amp; Diagnostics</h3>
+        <p>Standard Atmosphere-style cheat files, multi-module IPSwitch .pchtxt patching, per-game save
+        backups from the right-click menu, local crash dumps, and a performance monitor with per-stage
+        bottleneck analysis (CPU, GPU, render thread, shaders) plus CSV logging.</p>
+      </div>
+
+      <div class="card">
+        <h3><span class="dot">&#9679;</span>Two CPU Cores, One File</h3>
+        <p><code>Rekka.exe</code> embeds an AMD Zen 4/5 AVX-512 core and a compatible x86-64-v3 AVX2 core,
+        both built with clang, ThinLTO and profile-guided optimization trained on demanding open-world
+        games. The launcher inspects your CPU once and always starts the fastest core it supports.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Installation</h2>
+    <p class="sub">Rekka is a single portable executable — nothing to install, nothing to extract. Existing Eden keys, firmware, saves, mods and shader caches are picked up automatically.</p>
+    <div class="steps">
+      <div class="step"><div>
+        <b>Download <code>Rekka.exe</code></b> from the
+        <a href="https://github.com/Phouydx/Rekka/releases/latest" style="color:var(--amber)">latest release</a>
+        and put it in a folder of its own.
+      </div></div>
+      <div class="step"><div>
+        <b>Run it.</b>
+        <p>On first launch the fastest CPU core for your machine is unpacked into <code>.rekka-bin</code> (a few seconds, once). Every later start is immediate.</p>
+      </div></div>
+      <div class="step"><div>
+        <b>Add your keys, firmware and games</b> the same way as Eden — existing <code>%APPDATA%\eden</code> data is reused as-is, or place a <code>user</code> folder next to the exe for a portable install.
+      </div></div>
+      <div class="step"><div>
+        <b>Play.</b>
+        <p>Open the Graphics Suite from the in-game top bar for frame generation, upscaling and post-processing, and the performance monitor for per-stage bottleneck analysis.</p>
+      </div></div>
+    </div>
+
+    <h2 style="margin-top:44px">Requirements</h2>
+    <table class="req">
+      <tr><td>OS</td><td>Windows 10 or 11, 64-bit</td></tr>
+      <tr><td>CPU</td><td>x86-64-v3 (AVX2, BMI2, FMA) or better — AMD Zen 4/5 uses a dedicated AVX-512 core automatically</td></tr>
+      <tr><td>GPU</td><td>Vulkan-capable, up-to-date driver</td></tr>
+      <tr><td>Runtime</td><td><a href="https://aka.ms/vs/17/release/vc_redist.x64.exe" style="color:var(--amber)">Microsoft Visual C++ 2015–2022 Redistributable (x64)</a></td></tr>
+    </table>
+  </section>
+
+  <section id="faq">
+    <h2>FAQ</h2>
+    <p class="sub"></p>
+    <div class="grid">
+      <div class="card">
+        <h3>Does Rekka include games, keys or firmware?</h3>
+        <p>No. Rekka does not include or distribute games, encryption keys, or firmware. You need your own, dumped from your own console.</p>
+      </div>
+      <div class="card">
+        <h3>Is Rekka a yuzu fork?</h3>
+        <p>Rekka is based on <a href="https://git.eden-emu.dev/eden-emu/eden" style="color:var(--amber)">Eden</a> (as of October 8, 2026), which continues the yuzu lineage. It is an independent project, not affiliated with the Eden team; full credit for the core emulator goes to the Eden, Sudachi and yuzu developers.</p>
+      </div>
+      <div class="card">
+        <h3>What does frame generation do in an emulator?</h3>
+        <p>It optically interpolates extra frames between the frames the emulated console renders, so a game that internally renders at 30 or 60 FPS can be presented at much higher rates — up to a configurable 30–360 FPS target — on high-refresh monitors.</p>
+      </div>
+      <div class="card">
+        <h3>Windows SmartScreen warns me — is that expected?</h3>
+        <p>Yes: release builds are not code-signed, so SmartScreen may show a one-time warning. Verify the SHA-256 hash published in the release notes, then choose <i>More info &rarr; Run anyway</i>. Only download Rekka from the official GitHub repository.</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div class="col">
+        <b>Rekka</b>
+        <a href="https://github.com/Phouydx/Rekka/releases/latest">Download</a>
+        <a href="https://github.com/Phouydx/Rekka">Source code</a>
+        <a href="https://github.com/Phouydx/Rekka/issues">Report a bug</a>
+      </div>
+      <div class="col">
+        <b>Documentation</b>
+        <a href="https://github.com/Phouydx/Rekka#features">Features</a>
+        <a href="https://github.com/Phouydx/Rekka/blob/main/FORK.md">Technical notes</a>
+        <a href="https://github.com/Phouydx/Rekka#building">Building from source</a>
+      </div>
+      <div class="col">
+        <b>Lineage</b>
+        <a href="https://git.eden-emu.dev/eden-emu/eden">Eden emulator</a>
+      </div>
+    </div>
+    <p>Rekka is free and open source under GPL-3.0-or-later. Nintendo Switch is a trademark of Nintendo;
+    Rekka is not affiliated with or endorsed by Nintendo. Based on Eden — full credit for the core
+    emulator goes to the Eden, Sudachi, and yuzu developers.</p>
+  </div>
+</footer>
+
+</body>
+</html>
