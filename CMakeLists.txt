@@ -591,7 +591,20 @@ endif()
 # Qt stuff
 if (ENABLE_QT)
     if (REKKA_USE_BUNDLED_QT)
-        AddQt(Eden-CI/Qt 6.11.1)
+        if (MSVC AND ARCHITECTURE_x86_64)
+            # Qt 6.11.1 only links with a newer toolset than the one of Visual Studio 2022.
+            AddPackage(
+                NAME Qt6
+                REPO crueter-ci/Qt
+                VERSION v6.9.3
+                ARTIFACT qt-windows-amd64-6.9.3.tar.zst
+                HASH f78da5b46a62b6270474abccc74ec532512029c9435b328a4211586540b86452fd510fc7ef9d1494bec334417d3e50c5a59c774695520d6a2b8fdd5ac87a9f82
+                FORCE_BUNDLED_PACKAGE ON
+                MODULE_PATH)
+            find_package(Qt6 REQUIRED PATHS ${Qt6_SOURCE_DIR} NO_DEFAULT_PATH)
+        else()
+            AddQt(Eden-CI/Qt 6.11.1)
+        endif()
     else()
         message(STATUS "Using system Qt")
         if (NOT Qt6_DIR)
