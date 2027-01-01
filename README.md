@@ -77,7 +77,7 @@ The games shown are made-up examples.
 - **Moving Background:** One red light drifts slowly behind the whole library, the settings menu, and
   the loading screen, and the mouse pushes the particles in it around. It stops while a game runs or
   Rekka is not in front, and can be switched off.
-- **Menu Music:** An original tune plays in the menus and ends when a game starts. It can be switched
+- **Menu Music:** A tune plays in the menus and ends when a game starts. It can be switched
   off next to the moving background, under *Settings > Rekka app > UI & Game List*.
 - **Theme Support:** Defaults to a custom dark theme on Windows while retaining all upstream themes
   under *Settings > General > UI*.
@@ -236,5 +236,3 @@ CPU/GPU model, graphics driver version, and log file (`user\log\rekka_log.txt` o
 GPL-3.0-or-later. See [LICENSE.txt](LICENSE.txt) and [LICENSES/](LICENSES/).
 Rekka is based on [Eden](https://git.eden-emu.dev/eden-emu/eden); full credit for the core
 emulator goes to the Eden, Sudachi, and yuzu developers.
-
-The menu tune is an original work by [Phouydx](https://github.com/Phouydx).

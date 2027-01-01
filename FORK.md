@@ -233,6 +233,3 @@ GPL-3.0-or-later (see [LICENSE.txt](LICENSE.txt) and [LICENSES/](LICENSES/)). Re
 [Eden](https://git.eden-emu.dev/eden-emu/eden); full credit for the core emulator belongs to
 the Eden, Sudachi, and yuzu developers. Please report Rekka issues on
 [Phouydx/Rekka](https://github.com/Phouydx/Rekka/issues).
-
-The menu tune (`dist/sounds/redline-menu.wav`) is an original work by
-[Phouydx](https://github.com/Phouydx).
