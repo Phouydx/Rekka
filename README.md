@@ -9,7 +9,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <h1 align="center">Rekka</h1>
 
 <h4 align="center">
-A Nintendo Switch emulator for Windows x64, based on <a href="https://git.eden-emu.dev/eden-emu/eden">Eden</a>,
+A Nintendo Switch emulator for Windows x64
 featuring a redesigned native interface, dynamic frame generation, an integrated graphics suite,
 multi-core Vulkan command recording, 10 GB / 12 GB memory fixes, large-texture stability improvements,
 standard cheat-file compatibility, and two PGO-optimized CPU cores in a single executable.
